@@ -122,3 +122,15 @@ test_that("linear estimator works with nbinom method (count outcome)", {
   expect_s3_class(out, "interflex")
   expect_true(!is.null(out$est.lin))
 })
+
+test_that("rescaling the moderator preserves the Poisson average effect and its SE", {
+  set.seed(604)
+  df <- data.frame(x = runif(400, -1, 1), d = rbinom(400, 1, 0.5))
+  df$y <- with(df, rpois(400, exp(1 - 0.8 * x + 0.1 * d + 2 * x * d)))
+  average <- function(data) {
+    out <- interflex(estimator = "linear", method = "poisson", data = data,
+                     Y = "y", D = "d", X = "x", base = 0, figure = FALSE)
+    out$Avg.estimate[[1]][c("ATE", "sd")]
+  }
+  expect_equal(average(df), average(transform(df, x = 10 * x)))
+})

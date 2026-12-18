@@ -1138,19 +1138,6 @@ interflex.linear <- function(data,
             gen.ATE.sd.vec <- function(index) {
                 if (treat.type == "discrete") {
                     x <- sub.data[index, X]
-                    link.1 <- model.coef["(Intercept)"] + x * model.coef[X] + 1 * model.coef[paste0("D.", char)] + x * model.coef[X] * model.coef[paste0("DX.", char)]
-                    link.0 <- model.coef["(Intercept)"] + x * model.coef[X]
-                    if (!is.null(Z)) {
-                        for (a in Z) {
-                            target.Z <- sub.data[index, a]
-                            link.1 <- link.1 + target.Z * model.coef[a]
-                            link.0 <- link.0 + target.Z * model.coef[a]
-                            if (full.moderate) {
-                                link.1 <- link.1 + target.Z * model.coef[paste0(a, ".X")] * x
-                                link.0 <- link.0 + target.Z * model.coef[paste0(a, ".X")] * x
-                            }
-                        }
-                    }
                     if (!is.null(Z)) {
                         vec.1 <- c(1, x, 1, x, as.matrix(sub.data[index, Z]))
                         vec.0 <- c(1, x, 0, 0, as.matrix(sub.data[index, Z]))
@@ -1167,13 +1154,13 @@ interflex.linear <- function(data,
                     }
                     temp.vcov.matrix <- model.vcov[target.slice, target.slice]
                     if (method == "logit") {
-                        vec <- vec.1 * exp(link.1) / (1 + exp(link.1))^2 - vec.0 * exp(link.0) / (1 + exp(link.0))^2
+                        vec <- vec.1 * exp(link.1[index]) / (1 + exp(link.1[index]))^2 - vec.0 * exp(link.0[index]) / (1 + exp(link.0[index]))^2
                     }
                     if (method == "probit") {
-                        vec <- vec.1 * dnorm(link.1) - vec.0 * dnorm(link.0)
+                        vec <- vec.1 * dnorm(link.1[index]) - vec.0 * dnorm(link.0[index])
                     }
                     if (method == "poisson" | method == "nbinom") {
-                        vec <- vec.1 * exp(link.1) - vec.0 * exp(link.0)
+                        vec <- vec.1 * exp(link.1[index]) - vec.0 * exp(link.0[index])
                     }
                     if (method == "linear") {
                         vec <- vec.1 - vec.0
