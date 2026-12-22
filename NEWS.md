@@ -1,8 +1,22 @@
-# interflex 1.4.1.9000
+# interflex 1.4.2
 
-Development version, not yet on CRAN.
+1. Fixed the delta-method standard error of the average effect (`Avg.estimate`) for `logit`, `probit`, `poisson` and `nbinom` outcomes in the linear estimator, which depended on the scale of the moderator. Thanks to @soodoku (#34).
 
-1. Boosting learners in the DML estimator (`model.y = "hgb"`, `model.t = "hgb"`) no longer flood the console with LightGBM's "No further splits with positive gain" warnings when no learner parameters are supplied.
+2. Fixed the same standard error in the kernel estimator with `vartype = "delta"`. It was NA for discrete outcomes and too large for linear ones. It now accounts for the correlation between the local fits and agrees with the bootstrap; it can differ substantially from earlier versions. Point estimates and `vartype = "bootstrap"` results are unchanged.
+
+3. With `full.moderate = TRUE` and a nonlinear `method`, the kernel average effect now uses the covariates' values; it had left them out of the covariate-moderator terms, so the estimate changed when a constant was added to a covariate.
+
+4. The kernel estimator now works when fixed effects absorb the moderator (for example, a firm-level moderator with firm fixed effects), and its cross-validation no longer fails when a small sample leaves a fold empty.
+
+5. The binning estimator's Wald test now works with `vcov.type = "pcse"`.
+
+6. The lasso estimator now runs with a single design column (no covariates and `basis.type = "none"`), tolerates evaluation points its kernel step cannot fit, and drops bootstrap draws that cannot be estimated, with a warning. It also warns that `cl` and `weights` are not used.
+
+7. With a continuous treatment, `estimator = "raw"` no longer applies the moderator's `xlim` to the treatment axis.
+
+8. `citation("interflex")` now gives the published Cambridge Element (Liu, Liu and Xu 2026, <https://doi.org/10.1017/9781009617215>).
+
+9. Boosting learners in the DML estimator (`model.y = "hgb"`, `model.t = "hgb"`) no longer flood the console with LightGBM's "No further splits with positive gain" warnings when no learner parameters are supplied.
 
 # interflex 1.4.1
 

@@ -125,3 +125,23 @@
     clear = TRUE
   )
 }
+
+# glmnet needs at least two columns. Add a column of zeros, which is never
+# selected, when the design has only one.
+.pad_design <- function(x) {
+  if (ncol(x) == 1) cbind(x, pad0 = 0) else x
+}
+
+# A bootstrap draw that cannot be estimated comes back as a row of NA. Report how
+# many there are, and stop if most draws failed.
+.check_draws <- function(draws) {
+  failed <- sum(rowSums(is.finite(draws)) == 0)
+  B <- nrow(draws)
+  if (failed > B / 2) {
+    stop(failed, " of ", B, " bootstrap draws could not be estimated.", call. = FALSE)
+  }
+  if (failed > 0) {
+    warning(failed, " of ", B, " bootstrap draws could not be estimated and were dropped.", call. = FALSE)
+  }
+  invisible(failed)
+}

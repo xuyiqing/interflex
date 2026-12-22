@@ -2,8 +2,6 @@
 ## Cite the methodological paper (for the linear, binning and kernel
 ## estimators), the Practical Guide (for the modern estimators: AIPW-Lasso,
 ## DML, GATE) and the package itself (for software credit).
-## When the Cambridge Element appears, replace the arXiv entry with the
-## published one (bibtype "Book", publisher, DOI).
 
 bibentry(
   bibtype  = "Article",
@@ -21,15 +19,15 @@ bibentry(
 )
 
 bibentry(
-  bibtype  = "Misc",
+  bibtype  = "Book",
   title    = "A Practical Guide to Estimating Conditional Marginal Effects: Modern Approaches",
   author   = c(person("Jiehan", "Liu"),
                person("Ziyi", "Liu"),
                person("Yiqing", "Xu")),
-  year     = "2025",
-  note     = "arXiv:2504.01355. Forthcoming as a Cambridge Element (Cambridge University Press)",
-  doi      = "10.48550/arXiv.2504.01355",
-  url      = "https://arxiv.org/abs/2504.01355",
+  series   = "Elements in Quantitative and Computational Methods for the Social Sciences",
+  publisher = "Cambridge University Press",
+  year     = "2026",
+  doi      = "10.1017/9781009617215",
   header   = "To cite the modern estimators (AIPW-Lasso, DML, GATE) and the practical guide, use:"
 )
 

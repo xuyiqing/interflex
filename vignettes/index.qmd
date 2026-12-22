@@ -15,7 +15,7 @@ This Quarto book serves as a user manual for the **interflex** package in R, whi
 
 For methodological details, see:
 
--   Liu, Liu, and Xu (2025). [A Practical Guide to Estimating Conditional Marginal Effects: Modern Approaches](https://arxiv.org/abs/2504.01355). *arXiv preprint arXiv:2504.01355*; forthcoming as a Cambridge Element.
+-   Liu, Liu, and Xu (2026). [A Practical Guide to Estimating Conditional Marginal Effects: Modern Approaches](https://doi.org/10.1017/9781009617215). Elements in Quantitative and Computational Methods for the Social Sciences. Cambridge University Press. Also available at [arXiv:2504.01355](https://arxiv.org/abs/2504.01355).
 
 -   Hainmueller, Mummolo, and Xu (2019). [How Much Should We Trust Estimates from Multiplicative Interaction Models? Simple Tools to Improve Empirical Practice](http://bit.ly/HMX2019). *Political Analysis*, 27(2), 163--192.
 
@@ -28,7 +28,7 @@ For those interested in exploring the algorithms used in **interflex**, please v
 ::: {.callout-note appearance="simple"}
 ### Citing interflex
 
-Run `citation("interflex")` in R for ready-to-use references. It returns three entries: Hainmueller, Mummolo, and Xu (2019) for the linear, binning, and kernel estimators; Liu, Liu, and Xu (2025) for the AIPW-Lasso, DML, and GATE estimators; and the package itself for software credit.
+Run `citation("interflex")` in R for ready-to-use references. It returns three entries: Hainmueller, Mummolo, and Xu (2019) for the linear, binning, and kernel estimators; Liu, Liu, and Xu (2026) for the AIPW-Lasso, DML, and GATE estimators; and the package itself for software credit.
 :::
 
 ## Estimands {.unnumbered}

@@ -2,26 +2,16 @@
 
 ## Submission
 
-interflex 1.4.1, an update to interflex 1.4.0, which is currently on CRAN.
+interflex 1.4.2, an update to interflex 1.4.1, which is currently on CRAN.
 
 ## Reason for this submission
 
-This release fixes a bug in the kernel estimator (`estimator = "kernel"`). On
-moderators with gaps or long tails, the adaptive bandwidth's normalizing
-constant was computed over the whole 512-point density grid, including empty
-regions beyond the data range. That could collapse local windows onto a
-single observation and crash with "subscript out of bounds" or "$ operator
-is invalid for atomic vectors". The normalizer is now computed at the
-observations only (Abramson's square-root rule; Silverman 1986, Sec. 5.3.1).
-Local fits that cannot be identified, fail to converge, or have no usable
-kernel weights are now dropped with a warning, or the call stops with an
-informative error, instead of being silently filled with zeros or crashing.
-
-With a fixed `bw`, this makes kernel windows wider than in 1.4.0 (typically
-1.5-3x on well-behaved moderators). Results under the default
-cross-validated `bw` change only slightly, since cross-validation picks a
-smaller bandwidth to compensate. See the "interflex 1.4.1" section of
-NEWS.md for the full list of changes.
+This release corrects the delta-method standard error of the average effect
+for nonlinear outcome models and for the kernel estimator, and fixes several
+failures in small samples and with panel data. It also updates the citation to
+a book that has now been published. See the "interflex 1.4.2" section of
+NEWS.md for the full list. No exported function's arguments or return
+structure changed.
 
 ## Test environments
 

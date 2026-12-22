@@ -222,7 +222,7 @@ estimateCME <- function(
       # interactions between X and Z_expanded, and interactions among Z_expanded.
       cbind(X_mat, Z_final, int_XZ, int_ZZ)
     }
-    XZ_design <- build_design_matrix(Xvec, Z_nonFE, FE_dummies)
+    XZ_design <- .pad_design(build_design_matrix(Xvec, Z_nonFE, FE_dummies))
     if (verbose) cat("Design matrix successfully built.\n")
   }
   
@@ -771,7 +771,7 @@ bootstrapCME <- function(
         use_out_model <- outcome_model_type
         use_ps_model  <- ps_model_type
 
-        fit_b <- estimateCME(
+        draw <- tryCatch(estimateCME(
           data               = data_b,
           Y                  = Y,
           D                  = D,
@@ -793,14 +793,15 @@ bootstrapCME <- function(
           x.eval             = x.eval,
           lambda_cv = lambda_cv,
           verbose            = FALSE
-        )
+        )$cme_df$CME, error = function(e) NULL)
         p()
-        fit_b$cme_df$CME
+        if (length(draw) == nEval) draw else rep(NA_real_, nEval)
       }
     }, handlers = .progress_handler("Bootstrap"))
     if (verbose) message("BootstrapCME Step 4: Bootstrap loop complete.")
     
     cme_mat_bs[,] <- res_list
+    .check_draws(cme_mat_bs)
     
     if (verbose) message("BootstrapCME Step 5: Computing bootstrap SE and confidence intervals...")
     alpha_lower <- alpha / 2
