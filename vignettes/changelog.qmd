@@ -6,7 +6,7 @@
 
 1. Fixed the delta-method standard error of the average effect (`Avg.estimate`) for `logit`, `probit`, `poisson` and `nbinom` outcomes in the linear estimator, which depended on the scale of the moderator. Thanks to [soodoku](https://github.com/xuyiqing/interflex/pull/34).
 
-2. Fixed the same standard error in the kernel estimator with `vartype = "delta"`. It was NA for discrete outcomes and too large for linear ones. It now accounts for the correlation between the local fits and agrees with the bootstrap; it can differ substantially from earlier versions. Point estimates and `vartype = "bootstrap"` results are unchanged.
+2. Fixed the same standard error in the kernel estimator with `vartype = "delta"`. It was NA for discrete outcomes and too large for linear ones. It now accounts for the correlation between the local fits and is close to the bootstrap; it can differ substantially from earlier versions. Point estimates and `vartype = "bootstrap"` results are unchanged.
 
 3. With `full.moderate = TRUE` and a nonlinear `method`, the kernel average effect now uses the covariates' values; it had left them out of the covariate-moderator terms, so the estimate changed when a constant was added to a covariate.
 
