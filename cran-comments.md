@@ -15,16 +15,17 @@ structure changed.
 
 ## Test environments
 
-* local: macOS 26.6.2 (25G83), aarch64-apple-darwin20, R 4.5.3 (checked 2026-09-20)
-* No GitHub Actions / win-builder / macbuilder run yet -- this submission
-  has not been pushed; run those before the actual CRAN upload if broader
-  platform coverage is wanted.
+* local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-22)
+* win-builder (R-devel) and macbuilder: to be run before submission
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 1 note
 
-The package's full test suite (107 tests; all but three smoke tests are
+The note, "checking for future file timestamps ... unable to verify current
+time", appears because the local machine could not reach the time server.
+
+The package's full test suite (126 tests; all but a few smoke tests are
 skipped on CRAN with `skip_on_cran()`) also passes locally against the
 built tarball: 0 failures, 0 errors.
 
@@ -36,9 +37,7 @@ infrastructure.
 
 ## Reverse dependencies
 
-None expected to be affected. This is a behavioral fix inside the kernel
-estimator's internal bandwidth calculation: no exported function's
-signature, arguments, or return structure changed.
+None on CRAN.
 
 ## Notes for the reviewer
 
