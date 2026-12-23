@@ -532,7 +532,7 @@ graph TD
 | `R/estimate_gte_plr.R` | DML Sub | Group treatment effects via PO-Lasso (continuous treatment, discrete X); `bootstrapGATE_PLR()` | `estimateGATE_PLR()`, `bootstrapGATE_PLR()` | no |
 | `R/plot_pool.R` | Output | Pooled multi-treatment plot with overlaid CIs | `interflex.plot.pool()` | no |
 | `R/utils.R` | Utils | Shared internal helpers: treat.info extraction, density, histograms | (internal: dot-prefixed) | no |
-| `R/uniform.R` | Utils | Uniform confidence interval quantiles via bootstrap/delta method | `calculate_uniform_quantiles()`, `calculate_delta_uniformCI()` | no |
+| `R/uniform.R` | Utils | Uniform (sup-t) confidence bands from the bootstrap or delta-method covariance | `calculate_boot_uniformCI()`, `calculate_delta_uniformCI()` | no |
 | `R/vcluster.R` | Utils | Cluster-robust variance-covariance matrix computation | `vcovCluster()` | no |
 | `DESCRIPTION` | Config | Package metadata; Imports, Depends | N/A | no |
 | `NAMESPACE` | Config | Export pattern, S3 methods, importFrom declarations | N/A | no |

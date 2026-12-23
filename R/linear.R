@@ -1910,14 +1910,14 @@ interflex.linear <- function(data,
                 ATE.boot.CI <- matrix(t(apply(ATE.boot.matrix, 1, quantile, c(0.025, 0.975), na.rm = TRUE)), nrow = 1)
 
 
-                TE.boot.uniform.CI <- calculate_uniform_quantiles(TE.boot.matrix,0.05)
+                TE.boot.uniform.CI <- calculate_boot_uniformCI(TE.boot.matrix, TE.output, 0.05)
                 uniform.coverage <- TE.boot.uniform.CI$coverage
                 TE.boot.uniform.CI <- TE.boot.uniform.CI$Q_j
 
-                pred.boot.uniform.CI <- calculate_uniform_quantiles(pred.boot.matrix,0.05)
+                pred.boot.uniform.CI <- calculate_boot_uniformCI(pred.boot.matrix, E.pred.output, 0.05)
                 pred.boot.uniform.CI <- pred.boot.uniform.CI$Q_j
 
-                link.1.boot.uniform.CI <- calculate_uniform_quantiles(link.1.boot.matrix,0.05)
+                link.1.boot.uniform.CI <- calculate_boot_uniformCI(link.1.boot.matrix, link.1.output, 0.05)
                 link.1.boot.uniform.CI <- link.1.boot.uniform.CI$Q_j
 
                 if (length(diff.values) == 2) {
@@ -1966,10 +1966,10 @@ interflex.linear <- function(data,
                 ATE.output.list[[other.treat.origin[char]]] <- ATE.output
             }
             # base
-            base.boot.uniform.CI <- calculate_uniform_quantiles(base.boot.matrix,0.05)
+            base.boot.uniform.CI <- calculate_boot_uniformCI(base.boot.matrix, E.base.output, 0.05)
             base.boot.uniform.CI <- base.boot.uniform.CI$Q_j
 
-            link.0.boot.uniform.CI <- calculate_uniform_quantiles(link.0.boot.matrix,0.05)
+            link.0.boot.uniform.CI <- calculate_boot_uniformCI(link.0.boot.matrix, link.0.output, 0.05)
             link.0.boot.uniform.CI <- link.0.boot.uniform.CI$Q_j
 
             # base
@@ -2026,14 +2026,14 @@ interflex.linear <- function(data,
                 diff.boot.CI <- t(apply(diff.boot.matrix, 1, quantile, c(0.025, 0.975), na.rm = TRUE))
 
 
-                ME.boot.uniform.CI <- calculate_uniform_quantiles(ME.boot.matrix,0.05)
+                ME.boot.uniform.CI <- calculate_boot_uniformCI(ME.boot.matrix, ME.output, 0.05)
                 uniform.coverage <- ME.boot.uniform.CI$coverage
                 ME.boot.uniform.CI <- ME.boot.uniform.CI$Q_j
 
-                pred.boot.uniform.CI <- calculate_uniform_quantiles(pred.boot.matrix,0.05)
+                pred.boot.uniform.CI <- calculate_boot_uniformCI(pred.boot.matrix, E.pred.output, 0.05)
                 pred.boot.uniform.CI <- pred.boot.uniform.CI$Q_j
 
-                link.boot.uniform.CI <- calculate_uniform_quantiles(link.boot.matrix,0.05)
+                link.boot.uniform.CI <- calculate_boot_uniformCI(link.boot.matrix, link.output, 0.05)
                 link.boot.uniform.CI <- link.boot.uniform.CI$Q_j
 
 
