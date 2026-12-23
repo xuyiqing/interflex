@@ -226,7 +226,7 @@ estimateCME_PLR <- function(
       cbind(X_mat, Z_expanded, FE_dummies, int_XZ, int_ZZ)
     }
 
-    XZ_design <- build_design_matrix(Xvec, Zmat, FE)
+    XZ_design <- .pad_design(build_design_matrix(Xvec, Zmat, FE))
     if (verbose) cat("  -> Design matrix built with",
                       ncol(XZ_design), "columns (including FE dummies).\n")
   }
@@ -466,7 +466,9 @@ estimateCME_PLR <- function(
         figure   = FALSE
       )
     }
-    cme_fit <- sol_k$est.kernel[[1]][, 2]  # second column is estimate for CME
+    # The kernel estimator drops evaluation points it cannot fit; leave those NA.
+    kernel_est <- sol_k$est.kernel[[1]]
+    cme_fit <- kernel_est[match(signif(x.eval, 10), signif(kernel_est[, 1], 10)), 2]
 
     if (!is.null(sol_k$bw) && verbose) {
       cat("  -> Selected bandwidth =", sol_k$bw, "\n")
@@ -608,7 +610,8 @@ bootstrapCME_PLR <- function(
   )
   if (verbose) cat("  -> Full-sample fit complete.\n")
 
-  # Extract full-sample CME
+  # Extract full-sample CME, without the points the final stage could not fit
+  fit_full$cme_df <- fit_full$cme_df[is.finite(fit_full$cme_df$CME_fit), , drop = FALSE]
   cme_out <- fit_full$cme_df$CME_fit
   x.eval  <- fit_full$cme_df$X.eval
   nEval   <- length(x.eval)
@@ -669,7 +672,7 @@ bootstrapCME_PLR <- function(
         XZ_b <- fit_full$XZ_design[idx_b, , drop = FALSE]
 
         # (c) Re-fit PLR on bootstrap sample, passing FE and precomputed XZ_b
-        fit_b <- estimateCME_PLR(
+        draw <- tryCatch(estimateCME_PLR(
           data                 = data_b,
           Y                    = Y,
           D                    = D,
@@ -690,11 +693,11 @@ bootstrapCME_PLR <- function(
           bw                   = bw,
           x.eval               = x.eval,
           verbose              = FALSE
-        )
+        )$cme_df$CME_fit, error = function(e) NULL)
 
         p()
         # Return the CME curve for this bootstrap as a single row
-        c(fit_b$cme_df$CME_fit)
+        if (length(draw) == nEval) draw else rep(NA_real_, nEval)
       }
     }, handlers = .progress_handler("Bootstrap"))
 
@@ -704,6 +707,7 @@ bootstrapCME_PLR <- function(
     for (b in seq_len(B)) {
       fit_mat_bs[b, ] <- res_list[b, 1:nEval]
     }
+    .check_draws(fit_mat_bs)
 
     ###########################################################################
     # 5. Pointwise normal-based intervals

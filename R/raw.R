@@ -216,6 +216,11 @@ interflex.raw <- function(data,
             theme(plot.title = element_text(hjust = 0.5, size = cex.main, lineheight = .8, face = "bold"))
     }
 
+    ## xlim is a range of the moderator. With a continuous treatment the x-axis
+    ## shows the treatment, so the moderator's range must not be applied to it.
+    if (treat.type == "continuous") {
+        xlim <- NULL
+    }
     if (!is.null(xlim) || !is.null(ylim)) {
         p1 <- p1 + coord_cartesian(
             xlim = if (!is.null(xlim)) .pad_xlim(xlim) else NULL,

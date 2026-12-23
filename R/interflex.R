@@ -1433,6 +1433,12 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
     }
 
     if (estimator == "lasso") {
+        if (!is.null(cl)) {
+            warning("The lasso estimator does not use \"cl\": its bootstrap resamples observations, not clusters.", call. = FALSE)
+        }
+        if (!is.null(weights)) {
+            warning("The lasso estimator does not use \"weights\": the estimates are unweighted.", call. = FALSE)
+        }
         # When gate = TRUE, basis expansion on discrete X is inappropriate
         if (isTRUE(gate) && basis.type != "none") {
             basis.type <- "none"

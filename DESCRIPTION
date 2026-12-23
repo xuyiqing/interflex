@@ -1,8 +1,8 @@
 Package: interflex
 Type: Package
-Version: 1.4.1.9000
+Version: 1.4.2
 Title: Estimation, Diagnostics and Visualization of Conditional Marginal Effects
-Date: 2026-09-20
+Date: 2026-12-22
 Authors@R: c(person("Yiqing Xu", role=c("aut","cre"), email = "yiqingxu@stanford.edu"),
 	     person("Jens Hainmueller", role=c("aut")),
 	     person("Jonathan Mummolo", role=c("aut")),

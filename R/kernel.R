@@ -337,7 +337,7 @@ interflex.kernel <- function(data,
     # input:x, data, bw, weights, Xdensity
     # weights: vector
 
-    wls.iv.fe <- function(x, data, bw, weights, Xdensity, vcov = TRUE) {
+    wls.iv.fe <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         data.touse <- data
         xx <- data.touse[, "delta.x"] <- data.touse[, X] - x
         use.variable <- c(Y)
@@ -400,11 +400,16 @@ interflex.kernel <- function(data,
         return(list(
             result = result, model.vcov = model.vcov,
             model.df = degrees_freedom(fe_res, type = "k"), data.touse = data.touse,
+            influence = if (influence) .kernel_influence(fe_res, which(R)),
             status = "ok", aliased = character(0)
         ))
     }
 
-    wls.fe <- function(x, data, bw, weights, Xdensity, vcov = TRUE) {
+    x.absorbed <- use_fe == 1 && any(vapply(FE, function(fe) {
+        all(tapply(data[, X], as.character(data[, fe]), function(v) length(unique(v)) == 1))
+    }, logical(1)))
+
+    wls.fe <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         data.touse <- data
         data.touse[, "delta.x"] <- data.touse[, X] - x
         use.variable <- c(Y, "delta.x")
@@ -471,6 +476,13 @@ interflex.kernel <- function(data,
         present.reg <- intersect(expected.reg, names(coefs))
         nonfinite.reg <- present.reg[!is.finite(coefs[present.reg])]
         aliased.reg <- union(missing.reg, nonfinite.reg)
+        ## A moderator that never varies within a fixed effect is absorbed by it.
+        ## The marginal effect does not involve the moderator's own slope.
+        if (identical(aliased.reg, "delta.x") && x.absorbed) {
+            coefs["delta.x"] <- 0
+            aliased.reg <- character(0)
+            present.reg <- setdiff(expected.reg, "delta.x")
+        }
         if (length(aliased.reg) > 0) {
             return(make.status.result("coefficients not identified", aliased = aliased.reg))
         }
@@ -479,8 +491,13 @@ interflex.kernel <- function(data,
 
         if (vcov) {
             model.vcov.original <- tryCatch(vcov(fe_res, vcov = "hetero"), error = function(e) NULL)
-            if (!.kernel_vcov_usable(model.vcov.original, expected.reg)) {
+            if (!.kernel_vcov_usable(model.vcov.original, present.reg)) {
                 return(make.status.result("variance not estimable"))
+            }
+            if (!"delta.x" %in% rownames(model.vcov.original)) {
+                padded <- matrix(0, length(expected.reg), length(expected.reg), dimnames = list(expected.reg, expected.reg))
+                padded[present.reg, present.reg] <- model.vcov.original[present.reg, present.reg]
+                model.vcov.original <- padded
             }
             model.vcov <- cbind(0, rbind(0, model.vcov.original))
             rownames(model.vcov) <- c("(Intercept)", rownames(model.vcov.original))
@@ -492,11 +509,12 @@ interflex.kernel <- function(data,
         return(list(
             result = result, model.vcov = model.vcov,
             model.df = degrees_freedom(fe_res, type = "k"), data.touse = data.touse,
+            influence = if (influence) .kernel_influence(fe_res, which(R)),
             status = "ok", aliased = character(0)
         ))
     }
 
-    wls.iv <- function(x, data, bw, weights, Xdensity, vcov = TRUE) {
+    wls.iv <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         data.touse <- data
         data.touse[, "delta.x"] <- data.touse[, X] - x
         formula <- paste0(Y, "~delta.x")
@@ -603,11 +621,12 @@ interflex.kernel <- function(data,
         return(list(
             result = result, model.vcov = model.vcov,
             model.df = iv.reg$df.residual, data.touse = data.touse,
+            influence = if (influence) .kernel_influence(iv.reg, which(R)),
             status = "ok", aliased = character(0)
         ))
     }
 
-    wls.nofe <- function(x, data, bw, weights, Xdensity, vcov = TRUE) {
+    wls.nofe <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         data.touse <- data
         data.touse[, "delta.x"] <- data.touse[, X] - x
         formula <- paste0(Y, "~delta.x")
@@ -752,22 +771,23 @@ interflex.kernel <- function(data,
         result <- stats::setNames(c(x, coefs), result.names)
         return(list(
             result = result, model.vcov = glm.reg.vcov, model.df = glm.reg.df, data.touse = data.touse,
+            influence = if (influence) .kernel_influence(glm.reg, which(R)),
             status = "ok", aliased = character(0)
         ))
     }
 
-    wls <- function(x, data, bw, weights, Xdensity, vcov = TRUE) {
+    wls <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         if (use_fe == 1 & is.null(IV)) {
-            return(wls.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov=vcov))
+            return(wls.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
         }
         if (use_fe == 0 & is.null(IV)) {
-            return(wls.nofe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov=vcov))
+            return(wls.nofe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
         }
         if (use_fe == 0 & !is.null(IV)) {
-            return(wls.iv(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov=vcov))
+            return(wls.iv(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
         }
         if (use_fe == 1 & !is.null(IV)) {
-            return(wls.iv.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov=vcov))
+            return(wls.iv.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
         }
     }
 
@@ -798,7 +818,9 @@ interflex.kernel <- function(data,
         }
         if (!(select.metric %in% colnames(Error)) || all(is.na(Error[, select.metric]))) {
             fallback <- if ("MSE" %in% colnames(Error) && !all(is.na(Error[, "MSE"]))) "MSE" else "MAE"
-            warning(paste0("CV metric '", select.metric, "' is unavailable; falling back to '", fallback, "'."))
+            if (fallback %in% colnames(Error) && !all(is.na(Error[, fallback]))) {
+                warning(paste0("CV metric '", select.metric, "' is unavailable; falling back to '", fallback, "'."))
+            }
             select.metric <- fallback
         }
 
@@ -1108,6 +1130,7 @@ interflex.kernel <- function(data,
             colnames(error) <- cv.metric.names
             for (j in 1:kfold) { # K-fold CV
                 testid <- which(fold == j)
+                if (length(testid) == 0) next # small samples can leave a fold empty
                 train <- data[-testid, ]
                 test <- data[testid, ]
                 suppressWarnings(Xdensity.train <- density(data[-testid, X], weights = w[-testid]))
@@ -2023,10 +2046,10 @@ interflex.kernel <- function(data,
                             link.0.1 <- link.0.1 + target.Z * coef.grid[label1, a]
                             link.0.2 <- link.0.2 + target.Z * coef.grid[label2, a]
                             if (full.moderate) {
-                                link.1.1 <- link.1.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.1.2 <- link.1.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
-                                link.0.1 <- link.0.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.0.2 <- link.0.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.1.1 <- link.1.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.1.2 <- link.1.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.0.1 <- link.0.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.0.2 <- link.0.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
                             }
                         }
                     }
@@ -2104,8 +2127,8 @@ interflex.kernel <- function(data,
                             link.1 <- link.1 + target.Z * coef.grid[label1, a]
                             link.2 <- link.2 + target.Z * coef.grid[label2, a]
                             if (full.moderate) {
-                                link.1 <- link.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.2 <- link.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.1 <- link.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.2 <- link.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
                             }
                         }
                     }
@@ -2133,94 +2156,103 @@ interflex.kernel <- function(data,
             }
         }
 
-        gen.ATE.sd.vec <- function(index) {
+        # Delta-method standard error of the average effect. The average uses the
+        # local fits at every evaluation point, and those fits share
+        # observations, so their estimates are correlated. Each observation's
+        # contributions are summed over all the local fits before squaring.
+        gen.ATE.sd <- function() {
+            if (!isTRUE(CI) || vartype != "delta") {
+                return(NA_real_)
+            }
+            tdata <- if (treat.type == "discrete") sub.data else data
+            nt <- nrow(tdata)
+            w.avg <- weights / sum(weights)
+            p <- ncol(coef.grid) - 1
+            coef.names <- colnames(coef.grid)[-1]
+            D.name <- if (treat.type == "discrete") paste0("D.", char) else D
+            DX.name <- if (treat.type == "discrete") paste0("D.delta.x.", char) else "D.delta.x"
+
+            # the two nearest evaluation points and their interpolation weights
+            near <- vapply(tdata[, X], function(x) {
+                dist <- abs(X.eval - x)
+                l1 <- which.min(dist)
+                d1 <- dist[l1]
+                dist[l1] <- Inf
+                l2 <- which.min(dist)
+                c(l1, l2, if (d1 == 0) c(1, 0) else c(dist[l2], d1) / (d1 + dist[l2]))
+            }, numeric(4))
+            label <- list(near[1, ], near[2, ])
+            share <- list(near[3, ], near[4, ])
+
+            # derivative of the link with respect to the local coefficients
+            design <- function(m, d.value, slope = FALSE) {
+                dx <- tdata[, X] - X.eval[label[[m]]]
+                out <- matrix(0, nt, p, dimnames = list(NULL, coef.names))
+                if (!slope) {
+                    if ("(Intercept)" %in% coef.names) out[, "(Intercept)"] <- 1
+                    if ("delta.x" %in% coef.names) out[, "delta.x"] <- dx
+                    for (a in Z) {
+                        out[, a] <- tdata[, a]
+                        if (full.moderate) out[, paste0(a, ".delta.x")] <- tdata[, a] * dx
+                    }
+                }
+                out[, D.name] <- d.value
+                out[, DX.name] <- d.value * dx
+                out * share[[m]]
+            }
+            linear.index <- function(R) {
+                rowSums(R[[1]] * coef.grid[label[[1]], coef.names, drop = FALSE]) +
+                    rowSums(R[[2]] * coef.grid[label[[2]], coef.names, drop = FALSE])
+            }
+            mean.d1 <- function(l) switch(method,
+                linear = rep(1, length(l)), logit = stats::dlogis(l),
+                probit = dnorm(l), exp(l)
+            )
+            mean.d2 <- function(l) switch(method,
+                linear = rep(0, length(l)), logit = stats::dlogis(l) * (1 - 2 * stats::plogis(l)),
+                probit = -l * dnorm(l), exp(l)
+            )
+
             if (treat.type == "discrete") {
-                x <- sub.data[index, X]
-                link.1 <- coef.grid["(Intercept)"] + x * coef.grid[X] + 1 * coef.grid[paste0("D.", char)] + x * coef.grid[X] * coef.grid[paste0("D.delta.x.", char)]
-                link.0 <- coef.grid["(Intercept)"] + x * coef.grid[X]
-                if (!is.null(Z)) {
-                    for (a in Z) {
-                        target.Z <- sub.data[index, a]
-                        link.1 <- link.1 + target.Z * coef.grid[a]
-                        link.0 <- link.0 + target.Z * coef.grid[a]
-                    }
-                }
-                if (!is.null(Z)) {
-                    vec.1 <- c(1, x, 1, x, as.matrix(sub.data[index, Z]))
-                    vec.0 <- c(1, x, 0, 0, as.matrix(sub.data[index, Z]))
-                    target.slice <- c("(Intercept)", "delta.x", paste0("D.", char), paste0("D.delta.x.", char), Z)
-                } else {
-                    vec.1 <- c(1, x, 1, x)
-                    vec.0 <- c(1, x, 0, 0)
-                    target.slice <- c("(Intercept)", "delta.x", paste0("D.", char), paste0("D.delta.x.", char))
-                }
-                if (method == "logit") {
-                    vec <- vec.1 * exp(link.1) / (1 + exp(link.1))^2 - vec.0 * exp(link.0) / (1 + exp(link.0))^2
-                }
-                if (method == "probit") {
-                    vec <- vec.1 * dnorm(link.1) - vec.0 * dnorm(link.0)
-                }
-                if (method == "poisson" | method == "nbinom") {
-                    vec <- vec.1 * exp(link.1) - vec.0 * exp(link.0)
-                }
-                if (method == "linear") {
-                    vec <- vec.1 - vec.0
-                }
-                return(vec)
+                R1 <- lapply(1:2, design, d.value = 1)
+                R0 <- lapply(1:2, design, d.value = 0)
+                h1 <- mean.d1(linear.index(R1))
+                h0 <- mean.d1(linear.index(R0))
+                grad <- lapply(1:2, function(m) w.avg * (h1 * R1[[m]] - h0 * R0[[m]]))
+            } else {
+                R1 <- lapply(1:2, design, d.value = tdata[, D])
+                S1 <- lapply(1:2, design, d.value = 1, slope = TRUE)
+                link <- linear.index(R1)
+                slope <- linear.index(S1)
+                grad <- lapply(1:2, function(m) {
+                    w.avg * (mean.d2(link) * slope * R1[[m]] + mean.d1(link) * S1[[m]])
+                })
             }
 
-            if (treat.type == "continuous") {
-                link <- coef.grid["(Intercept)"] + data[index, X] * coef.grid[X] + coef.grid[D] * data[index, D] + coef.grid["D.delta.x"] * data[index, X] * data[index, D]
-                if (!is.null(Z)) {
-                    for (a in Z) {
-                        target.Z <- data[index, a]
-                        link <- link + target.Z * coef.grid[a]
-                        if (full.moderate) {
-                            link <- link + target.Z * coef.grid[paste0(a, ".X")] * data[index, X]
-                        }
-                    }
+            total <- numeric(nrow(data))
+            for (j in seq_along(X.eval)) {
+                g <- colSums(grad[[1]][label[[1]] == j, , drop = FALSE]) +
+                    colSums(grad[[2]][label[[2]] == j, , drop = FALSE])
+                if (all(g == 0)) next
+                fit <- wls(
+                    x = X.eval[j], data = data, bw = bw, weights = data[, "WEIGHTS"],
+                    Xdensity = Xdensity, vcov = FALSE, influence = TRUE
+                )
+                if (is.null(fit$influence)) {
+                    return(NA_real_)
                 }
-
-                if (!is.null(Z)) {
-                    vec1 <- c(1, data[index, X], data[index, D], data[index, D] * data[index, X], as.matrix(data[index, Z]))
-                    vec0 <- c(0, 0, 1, data[index, X], rep(0, length(Z)))
-                    target.slice <- c("(Intercept)", X, D, "D.delta.x", Z)
-                } else {
-                    vec1 <- c(1, data[index, X], data[index, D], data[index, D] * data[index, X])
-                    vec0 <- c(0, 0, 1, data[index, X])
-                    target.slice <- c("(Intercept)", X, D, "D.delta.x")
-                }
-
-                if (method == "logit") {
-                    vec <- -(coef.grid[D] + data[index, X] * coef.grid["D.delta.x"]) * (exp(link) - exp(-link)) / (2 + exp(link) + exp(-link))^2 * vec1 + exp(link) / (1 + exp(link))^2 * vec0
-                }
-                if (method == "probit") {
-                    vec <- dnorm(link) * vec0 - (coef.grid[D] + data[index, X] * coef.grid["D.delta.x"]) * link * dnorm(link) * vec1
-                }
-                if (method == "poisson" | method == "nbinom") {
-                    vec <- (coef.grid[D] + data[index, X] * coef.grid["D.delta.x"]) * exp(link) * vec1 + exp(link) * vec0
-                }
-                if (method == "linear") {
-                    vec <- vec0
-                }
-                return(vec)
+                use <- intersect(coef.names, colnames(fit$influence$psi))
+                total[fit$influence$rows] <- total[fit$influence$rows] +
+                    drop(fit$influence$psi[, use, drop = FALSE] %*% g[use])
             }
+            sqrt(sum(total^2))
         }
 
         if (treat.type == "discrete") {
             index.all <- c(1:dim(sub.data)[1])
             TE.all.real <- sapply(index.all, function(x) gen.ATE.sub(x))
             ATE <- weighted.mean(TE.all.real, weights, na.rm = TRUE)
-            vec.all <- sapply(index.all, function(x) gen.ATE.sd.vec(x))
-            vec.mean <- apply(vec.all, 1, function(x) weighted.mean(x, weights))
-            if (!is.null(Z)) {
-                target.slice <- c("(Intercept)", "delta.x", paste0("D.", char), paste0("D.delta.x.", char), Z)
-            } else {
-                target.slice <- c("(Intercept)", "delta.x", paste0("D.", char), paste0("D.delta.x.", char))
-            }
-            temp.vcov.matrix.mean <- Reduce("+", model.vcovs) / length(model.vcovs)
-            temp.vcov.matrix <- temp.vcov.matrix.mean[target.slice, target.slice]
-            ATE.sd <- sqrt((t(vec.mean) %*% temp.vcov.matrix %*% vec.mean)[1, 1])
+            ATE.sd <- gen.ATE.sd()
             return(list(ATE = ATE, sd = ATE.sd))
         }
 
@@ -2229,17 +2261,7 @@ interflex.kernel <- function(data,
             ME.all.real <- sapply(index.all, function(x) gen.ATE.sub(x))
             names(ME.all.real) <- NULL
             AME <- weighted.mean(ME.all.real, weights, na.rm = TRUE)
-            vec.all <- sapply(index.all, function(x) gen.ATE.sd.vec(x))
-            vec.mean <- apply(vec.all, 1, function(x) weighted.mean(x, weights))
-            if (!is.null(Z)) {
-                target.slice <- c("(Intercept)", "delta.x", D, "D.delta.x", Z)
-            } else {
-                target.slice <- c("(Intercept)", "delta.x", D, "D.delta.x")
-            }
-
-            temp.vcov.matrix.mean <- Reduce("+", model.vcovs) / length(model.vcovs)
-            temp.vcov.matrix <- temp.vcov.matrix.mean[target.slice, target.slice]
-            AME.sd <- sqrt((t(vec.mean) %*% temp.vcov.matrix %*% vec.mean)[1, 1])
+            AME.sd <- gen.ATE.sd()
             return(list(AME = AME, sd = AME.sd))
         }
     }
@@ -2307,10 +2329,10 @@ interflex.kernel <- function(data,
                             link.0.1 <- link.0.1 + target.Z * coef.grid[label1, a]
                             link.0.2 <- link.0.2 + target.Z * coef.grid[label2, a]
                             if (full.moderate) {
-                                link.1.1 <- link.1.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.1.2 <- link.1.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
-                                link.0.1 <- link.0.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.0.2 <- link.0.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.1.1 <- link.1.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.1.2 <- link.1.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.0.1 <- link.0.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.0.2 <- link.0.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
                             }
                         }
                     }
@@ -2388,8 +2410,8 @@ interflex.kernel <- function(data,
                             link.1 <- link.1 + target.Z * coef.grid[label1, a]
                             link.2 <- link.2 + target.Z * coef.grid[label2, a]
                             if (full.moderate) {
-                                link.1 <- link.1 + coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
-                                link.2 <- link.2 + coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
+                                link.1 <- link.1 + target.Z * coef.grid[label1, paste0(a, ".delta.x")] * (x - X.eval[label1])
+                                link.2 <- link.2 + target.Z * coef.grid[label2, paste0(a, ".delta.x")] * (x - X.eval[label2])
                             }
                         }
                     }
@@ -3445,3 +3467,31 @@ MIN_USABLE_POINTS <- 3L
         }
         out
     }
+
+## Influence of each observation on the coefficients of one local fit, scaled so
+## that crossprod(psi) is the robust variance reported for that fit: HC2 for the
+## regressions without fixed effects, HC1 for the others. Returns NULL when the
+## model does not provide what is needed.
+.kernel_influence <- function(fit, rows) {
+    psi <- tryCatch({
+        ef <- as.matrix(sandwich::estfun(fit))
+        ef %*% as.matrix(sandwich::bread(fit)) / nrow(ef)
+    }, error = function(e) NULL)
+    if (is.null(psi) || nrow(psi) != length(rows) || !all(is.finite(psi))) {
+        return(NULL)
+    }
+    if (inherits(fit, "glm")) {
+        h <- stats::hatvalues(fit)
+        psi <- psi / sqrt(1 - h)
+    } else if (inherits(fit, "fixest")) {
+        V <- stats::vcov(fit, vcov = "hetero")
+        colnames(psi) <- colnames(V)
+        psi <- psi * sqrt(V[1, 1] / sum(psi[, 1]^2))
+    } else {
+        psi <- psi * sqrt(nrow(psi) / (nrow(psi) - ncol(psi)))
+    }
+    if (!all(is.finite(psi))) {
+        return(NULL)
+    }
+    list(rows = rows, psi = psi)
+}

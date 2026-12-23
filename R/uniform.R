@@ -8,7 +8,14 @@
 calculate_uniform_quantiles <- function(theta_matrix, alpha) {
   # drop columns with NA
   cols_with_na <- apply(theta_matrix, 2, function(col) any(is.na(col)))
-  theta_matrix <- theta_matrix[, !cols_with_na]
+  theta_matrix <- theta_matrix[, !cols_with_na, drop = FALSE]
+  if (ncol(theta_matrix) < 2) {
+    warning("Too few complete bootstrap draws for a uniform confidence band; it is reported as NA.", call. = FALSE)
+    return(list(
+      Q_j = matrix(NA_real_, nrow(theta_matrix), 2),
+      zeta_hat = NA_real_, coverage = NA_real_
+    ))
+  }
   
   k <- nrow(theta_matrix)  # number of parameters
   N <- ncol(theta_matrix)  # number of bootstrap draws

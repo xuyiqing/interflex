@@ -154,7 +154,7 @@ estimateGTE <- function(
 
       cbind(X_mat, Z_block, int_XZ, int_ZZ)
     }
-    XZ_design <- build_design_matrix(Xvec, Z_nonFE, FE_dummies)
+    XZ_design <- .pad_design(build_design_matrix(Xvec, Z_nonFE, FE_dummies))
     if(verbose) cat("Design matrix built\n")
   }
 
@@ -445,7 +445,7 @@ bootstrapGTE <- function(
         dat_b  <- data[ids,   , drop=FALSE]
         XZ_b   <- XZ0[ ids,   , drop=FALSE]
 
-        fit_b <- estimateGTE(
+        draw <- tryCatch(estimateGTE(
           data                 = dat_b,
           Y                    = Y,
           D                    = D,
@@ -465,12 +465,13 @@ bootstrapGTE <- function(
           lambda_cv            = lambda_used,
           lambda_seq           = lambda_seq,
           verbose              = FALSE
-        )
+        )$gte_df$GTE, error = function(e) NULL)
         p()
-        fit_b$gte_df$GTE
+        if (length(draw) == length(gte_full)) draw else rep(NA_real_, length(gte_full))
       }
     }, handlers = .progress_handler("Bootstrap"))
 
+    .check_draws(res_mat)
     if(verbose) message("3) Computing SE & CIs...")
     se   <- apply(res_mat, 2, sd, na.rm=TRUE)
     ci_l <- apply(res_mat, 2, quantile, probs=alpha/2, na.rm=TRUE)

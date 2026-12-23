@@ -142,7 +142,7 @@ estimateGATE_PLR <- function(
       colnames(IntZZ) <- vapply(combs, paste, collapse=".", FUN.VALUE="")
     }
 
-    XZ_design <- cbind(Xd, Ze, FEd, IntXZ, IntZZ)
+    XZ_design <- .pad_design(cbind(Xd, Ze, FEd, IntXZ, IntZZ))
     if (verbose) cat("Design matrix built with", ncol(XZ_design), "columns.\n")
   }
 
@@ -346,7 +346,7 @@ bootstrapGATE_PLR <- function(
         db  <- data[idx, , drop = FALSE]
         XZb <- XZ0[idx, , drop = FALSE]
 
-        fb <- estimateGATE_PLR(
+        fb <- tryCatch(estimateGATE_PLR(
           data                 = db,
           Y                    = Y,
           D                    = D,
@@ -364,7 +364,7 @@ bootstrapGATE_PLR <- function(
           lambda_cv            = lambda_used,  # reuse full-sample lambda's
           lambda_seq           = lambda_seq,
           verbose              = FALSE
-        )
+        ), error = function(e) NULL)
 
         p()
         # extract GATEs in same X-order
@@ -374,6 +374,8 @@ bootstrapGATE_PLR <- function(
         })
       }
     }, handlers = .progress_handler("Bootstrap"))
+
+    .check_draws(res_mat)
 
     # 3) Compute SE & CIs -------------------------------------------------------
     if (verbose) message("BootstrapGATE_PLR: summarizing draws...")

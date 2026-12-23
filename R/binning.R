@@ -2643,7 +2643,7 @@ interflex.binning <- function(data,
 				model.wald.vcov <- vcovCluster(fit1,cluster = data.wald[,cl])
 			}
 			if(vcov.type=="pcse"){
-				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,'cl'],groupT=data.wald[,'time'])$vcov
+				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,cl],groupT=data.wald[,time])$vcov
 				rownames(model.wald.vcov)[1] <- "(Intercept)"
 				colnames(model.wald.vcov)[1] <- "(Intercept)"
 			}
@@ -2755,7 +2755,7 @@ interflex.binning <- function(data,
 				model.wald.vcov <- vcovCluster(fit1,cluster = data.wald[,cl])
 			}
 			if(vcov.type=="pcse"){
-				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,'cl'],groupT=data.wald[,'time'])$vcov
+				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,cl],groupT=data.wald[,time])$vcov
 				rownames(model.wald.vcov)[1] <- "(Intercept)"
 				colnames(model.wald.vcov)[1] <- "(Intercept)"
 			}
@@ -2965,7 +2965,7 @@ interflex.binning <- function(data,
 				model.wald.vcov <- vcovCluster(fit1,cluster = data.wald[,cl])
 			}
 			if(vcov.type=="pcse"){
-				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,'cl'],groupT=data.wald[,'time'])$vcov
+				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,cl],groupT=data.wald[,time])$vcov
 				rownames(model.wald.vcov)[1] <- "(Intercept)"
 				colnames(model.wald.vcov)[1] <- "(Intercept)"
 			}
@@ -3088,7 +3088,7 @@ interflex.binning <- function(data,
 				model.wald.vcov <- vcovCluster(fit1,cluster = data.wald[,cl])
 			}
 			if(vcov.type=="pcse"){
-				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,'cl'],groupT=data.wald[,'time'])$vcov
+				model.wald.vcov <- pcse(fit1,pairwise=pairwise,groupN=data.wald[,cl],groupT=data.wald[,time])$vcov
 				rownames(model.wald.vcov)[1] <- "(Intercept)"
 				colnames(model.wald.vcov)[1] <- "(Intercept)"
 			}
