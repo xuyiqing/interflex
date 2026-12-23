@@ -16,7 +16,7 @@ structure changed.
 ## Test environments
 
 * local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-22)
-* win-builder (R-devel) and macbuilder: to be run before submission
+* win-builder (R-devel): submitted 2026-12-22, result to be added
 
 ## R CMD check results
 
