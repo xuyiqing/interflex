@@ -812,7 +812,7 @@ bootstrapCME <- function(
     cme_ci_u <- apply(cme_mat_bs, 2, quantile, probs = alpha_upper, na.rm = TRUE)
     
     theta_mat <- t(cme_mat_bs)
-    uni_res   <- calculate_uniform_quantiles(theta_mat, alpha)
+    uni_res   <- calculate_boot_uniformCI(theta_mat, cme_full, alpha)
 
     
     cme_ci_l_uni <- uni_res$Q_j[,1]

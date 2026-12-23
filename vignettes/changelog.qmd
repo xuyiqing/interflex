@@ -6,7 +6,7 @@
 
 1. Fixed the delta-method standard error of the average effect (`Avg.estimate`) for `logit`, `probit`, `poisson` and `nbinom` outcomes in the linear estimator, which depended on the scale of the moderator. Thanks to [soodoku](https://github.com/xuyiqing/interflex/pull/34).
 
-2. Fixed the same standard error in the kernel estimator with `vartype = "delta"`. It was NA for discrete outcomes and too large for linear ones. It now accounts for the correlation between the local fits and is close to the bootstrap; it can differ substantially from earlier versions. Point estimates and `vartype = "bootstrap"` results are unchanged.
+2. Fixed the same standard error in the kernel estimator with `vartype = "delta"`. It was NA for discrete outcomes and too large for linear ones. It now accounts for the correlation between the local fits and is close to the bootstrap; it can differ substantially from earlier versions. Point estimates and the bootstrap version of this standard error are unchanged.
 
 3. With `full.moderate = TRUE` and a nonlinear `method`, the kernel average effect now uses the covariates' values; it had left them out of the covariate-moderator terms, so the estimate changed when a constant was added to a covariate.
 
@@ -21,6 +21,8 @@
 8. `citation("interflex")` now gives the published Cambridge Element (Liu, Liu and Xu 2026, <https://doi.org/10.1017/9781009617215>).
 
 9. Boosting learners in the DML estimator (`model.y = "hgb"`, `model.t = "hgb"`) no longer flood the console with LightGBM's "No further splits with positive gain" warnings when no learner parameters are supplied.
+
+10. With `vartype = "bootstrap"` (and in the lasso estimator), the uniform confidence band was too narrow with few bootstrap draws: at the default `nboots = 200` it was close to the range of the bootstrap draws. It is now the estimate plus or minus a common multiple of the bootstrap standard error, the rule already used with `vartype = "delta"`. Uniform bands differ from earlier versions; estimates, standard errors and pointwise intervals do not, except that a lasso fit with three or more treatment arms uses different random draws after the first comparison, even with the same seed.
 
 ## interflex 1.4.1
 

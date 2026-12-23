@@ -383,7 +383,7 @@ bootstrapGATE_PLR <- function(
     cil   <- apply(res_mat, 2, quantile, probs=alpha/2,   na.rm=TRUE)
     cih   <- apply(res_mat, 2, quantile, probs=1-alpha/2, na.rm=TRUE)
     
-    uni   <- calculate_uniform_quantiles(t(res_mat), alpha)
+    uni   <- calculate_boot_uniformCI(t(res_mat), g_full, alpha)
 
 
     results <- data.frame(

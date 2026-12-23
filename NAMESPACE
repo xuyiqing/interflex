@@ -1,6 +1,6 @@
 importFrom("grDevices", "col2rgb", "graphics.off", "pdf", "rgb")
 importFrom("graphics", "hist", "par", "plot")
-importFrom("stats", "as.formula", "density", "dnorm", "lm", "median", "predict",
+importFrom("stats", "as.formula", "cov2cor", "density", "dnorm", "lm", "median", "predict",
              "model.matrix", "na.omit", "pt", "qt", "quantile", "sd", "cov",
              "var", "vcov","coef", "relevel", "rnorm","pnorm","contr.sum",
 			 "glm.control","binomial", "glm", "poisson", "weighted.mean", 

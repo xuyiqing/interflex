@@ -728,7 +728,7 @@ bootstrapCME_PLR <- function(
     if (verbose) cat("BootstrapPLR Step 6: Computing uniform CIs...\n")
     theta_matrix <- t(fit_mat_bs)  # nEval x B
 
-    uni_res      <- calculate_uniform_quantiles(theta_matrix, alpha)
+    uni_res      <- calculate_boot_uniformCI(theta_matrix, cme_out, alpha)
     Q_j          <- uni_res$Q_j      # nEval x 2
     coverage     <- uni_res$coverage
 

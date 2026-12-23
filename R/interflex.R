@@ -106,9 +106,6 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
     }
     n <- dim(data)[1]
 
-    # Reset per-call warning flags
-    .interflex_state$uniform_ci_warned <- FALSE
-
     estimator <- tolower(estimator)
 
     ## estimator

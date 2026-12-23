@@ -210,19 +210,12 @@ Uniform CIs are wider than pointwise CIs. They are important when making stateme
 ::: {.callout-note}
 ## How many bootstrap samples?
 
-The bootstrapped uniform CI works by finding the narrowest band that achieves simultaneous 95% coverage across all $k$ evaluation points. With $N$ bootstrap draws, the smallest resolvable tail probability is approximately $1/N$, and the algorithm improves on the Bonferroni correction only when $N > 2k/\alpha$. For the default $\alpha = 0.05$:
+The bootstrapped uniform CI is the CME estimate plus or minus a common multiple of its bootstrap standard error. The multiple is chosen, from the bootstrap covariance of the estimates, so that the band covers all $k$ evaluation points at once with 95% probability (a sup-$t$ band). The default `nboots = 200` is enough for this rule in most cases; more draws make the standard errors, and so the band, more stable.
 
-| Evaluation points ($k$) | Minimum `nboots` |
-|---|---|
-| 10 | 400 |
-| 20 | 800 |
-| 50 (default) | 2,000 |
-| 100 | 4,000 |
-
-With the default `nboots = 200`, the algorithm falls back to the conservative Bonferroni correction for most cases. We recommend setting `nboots = 2000` or higher when uniform CIs are of interest.
+Two limits apply. With the kernel estimator, the bootstrap keeps the selected bandwidth fixed, so the band can cover less than 95% when the CME is strongly nonlinear. With a binary outcome, the band for $E(Y)$ is symmetric and can extend below 0 or above 1.
 :::
 
-Here we demonstrate the linear estimator with `vartype = "bootstrap"` and `nboots = 2000` to obtain proper uniform CIs:
+Here we demonstrate the linear estimator with `vartype = "bootstrap"` and `nboots = 2000`:
 
 ```{r ch2-uniform-ci-fit, cache=TRUE, message=FALSE, warning=FALSE}
 linear.uni <- interflex(estimator = "linear", data = d,
@@ -265,7 +258,7 @@ To relax functional form assumptions, we then explore the kernel estimator propo
 
 **Uncertainty estimation.** Kernel estimator computes standard errors in two ways: `delta` and `bootstrap`. Uniform CI is estimated when setting `vartype = "bootstrap"`.
 
-When the standard errors are produced by bootstrapping, we can adjust the number of bootstrap iterations using the `nboots` option, with the default being 200 (set `nboots = 2000` or higher for proper uniform CIs; see the note above). The grid option can either be an integer, which specifies the number of bandwidths to be cross-validated, or a vector of candidate bandwidths -- the default is `grid = 20`. We can also specify a clustered group structure by using the `cl` option, in which case a block bootstrap procedure will be performed.
+When the standard errors are produced by bootstrapping, we can adjust the number of bootstrap iterations using the `nboots` option, with the default being 200. The grid option can either be an integer, which specifies the number of bandwidths to be cross-validated, or a vector of candidate bandwidths -- the default is `grid = 20`. We can also specify a clustered group structure by using the `cl` option, in which case a block bootstrap procedure will be performed.
 
 
 The left panel uses the default settings for the kernel estimator; the right panel uses a fully interacted model, with `nboots = 400`, and we set the estimator to choose bandwidths from `c(0,1,2,3)`
