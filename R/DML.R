@@ -566,13 +566,14 @@
                                 model.y, param.y, param.grid.y, scoring.y,
                                 model.t, param.t, param.grid.t, scoring.t,
                                 CV, n.folds, cf.n.folds, cf.n.rep, gate,
+                                treat.type,
                                 xlim = NULL,
                                 user_xlim_explicit = FALSE) {
 
     # 1. Detect outcome / treatment type
     y_vals <- sort(unique(data[[Y]]))
     discrete_outcome <- length(y_vals) == 2L && all(y_vals == c(0, 1))
-    discrete_treatment <- length(unique(data[[D]])) <= 5L
+    discrete_treatment <- treat.type == "discrete"
 
     # 2. Covariates
     if (is.null(Z)) Z <- character(0)
@@ -859,7 +860,8 @@ interflex.dml <- function(data,
                 data_part, Y, D, X, Z,
                 model.y, param.y, param.grid.y, scoring.y,
                 model.t, param.t, param.grid.t, scoring.t,
-                CV, n.folds, cf.n.folds, cf.n.rep, gate
+                CV, n.folds, cf.n.folds, cf.n.rep, gate,
+                treat.type = treat.type
             )
 
             TE.output.all.list[[other.treat.origin[char]]] <- result$cate_df
@@ -873,6 +875,7 @@ interflex.dml <- function(data,
             model.y, param.y, param.grid.y, scoring.y,
             model.t, param.t, param.grid.t, scoring.t,
             CV, n.folds, cf.n.folds, cf.n.rep, gate,
+            treat.type = treat.type,
             xlim = xlim,
             user_xlim_explicit = user_xlim_explicit
         )
