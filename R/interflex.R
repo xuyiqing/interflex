@@ -1038,6 +1038,8 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
     diff.info[["diff.values.plot"]] <- diff.values.plot
     diff.info[["diff.values"]] <- diff.values
     diff.info[["difference.name"]] <- difference.name
+    ## inter.test() needs the moderator itself to turn percentiles into values
+    diff.info[["X.values"]] <- as.numeric(data[, X])
 
     # Fixed effects
     ## change fixed effect variable to factor
