@@ -727,21 +727,17 @@
                                  xlim = xlim,
                                  user_xlim_explicit = user_xlim_explicit)
 
-    #     If Y was scaled, rescale psi-derived quantities back to original units
-    if (is_scale_sensitive && !is.null(scale_info[[Y]])) {
-        y_sd <- scale_info[[Y]]$sd
-        cate_df[["ME"]]                    <- cate_df[["ME"]]                    * y_sd
-        cate_df[["sd"]]                    <- cate_df[["sd"]]                    * y_sd
-        cate_df[["lower CI(95%)"]]         <- cate_df[["lower CI(95%)"]]         * y_sd
-        cate_df[["upper CI(95%)"]]         <- cate_df[["upper CI(95%)"]]         * y_sd
-        cate_df[["lower uniform CI(95%)"]] <- cate_df[["lower uniform CI(95%)"]] * y_sd
-        cate_df[["upper uniform CI(95%)"]] <- cate_df[["upper uniform CI(95%)"]] * y_sd
-    }
-
     # 11. Compute GATE (conditional)
     gate_df <- data.frame()
     if (isTRUE(gate)) {
         gate_df <- .compute_gate_blp(dml_model, data[[X]], X)
+    }
+
+    #     If Y was scaled, put both tables (every column but X) back in Y's units
+    if (is_scale_sensitive && !is.null(scale_info[[Y]])) {
+        y_sd <- scale_info[[Y]]$sd
+        cate_df[-1L] <- cate_df[-1L] * y_sd
+        if (nrow(gate_df) > 0L) gate_df[-1L] <- gate_df[-1L] * y_sd
     }
 
     # 12. Return
