@@ -6,26 +6,30 @@ interflex 1.4.2, an update to interflex 1.4.1, which is currently on CRAN.
 
 ## Reason for this submission
 
-This release corrects the delta-method standard error of the average effect
-for nonlinear outcome models and for the kernel estimator, and fixes several
-failures in small samples and with panel data. It also updates the citation to
-a book that has now been published. See the "interflex 1.4.2" section of
-NEWS.md for the full list. No exported function's arguments or return
-structure changed.
+This release corrects errors in reported results:
+
+* standard errors of the average effect, for nonlinear outcome models and for
+  the kernel estimator;
+* uniform confidence bands based on few bootstrap draws;
+* group effects and the effect curve of the causal forest estimator;
+* group effects of the double machine learning and linear estimators;
+* percentiles used by `inter.test(percentile = TRUE)`.
+
+It also fixes several calls that stopped with an error, and updates the
+citation to a book that has now been published. See the "interflex 1.4.2"
+section of NEWS.md for the full list. No exported function's arguments or
+return structure changed.
 
 ## Test environments
 
-* local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-22)
-* win-builder (R-devel): submitted 2026-12-22, result to be added
+* local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-26)
+* win-builder: Windows, R-devel (2026-12-25 r91158) (checked 2026-12-26)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 0 notes, in both environments
 
-The note, "checking for future file timestamps ... unable to verify current
-time", appears because the local machine could not reach the time server.
-
-The package's full test suite (126 tests; all but a few smoke tests are
+The package's full test suite (140 tests; all but a few smoke tests are
 skipped on CRAN with `skip_on_cran()`) also passes locally against the
 built tarball: 0 failures, 0 errors.
 
