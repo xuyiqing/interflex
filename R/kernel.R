@@ -63,6 +63,7 @@ interflex.kernel <- function(data,
                              scale = 1.1,
                              height = 7,
                              width = 10,
+                             gate = FALSE,
                              verbose = TRUE) {
     if (!is.null(bw) && !(is.numeric(bw) && length(bw) == 1 && is.finite(bw) && bw > 0)) {
         stop("\"bw\" must be a single positive number.", call. = FALSE)
@@ -1290,7 +1291,10 @@ interflex.kernel <- function(data,
         ), call. = FALSE)
     }
 
-    if (sum(keep) <= MIN_USABLE_POINTS) {
+    ## Group effects are evaluated at the moderator's levels only, so two or three
+    ## points can be all there are; any two levels can be compared.
+    too.few <- if (isTRUE(gate)) sum(keep) < 2L else sum(keep) <= MIN_USABLE_POINTS
+    if (too.few) {
         stop(sprintf(
             "Inappropriate bandwidth: only %d of %d evaluation points have a usable local fit (bw = %s). Try a larger bandwidth.",
             sum(keep), N, format(signif(bw, 4))
@@ -2584,7 +2588,7 @@ interflex.kernel <- function(data,
                         link0.output <- gen.TE.output$link.0
 
                         diff.estimate.output <- c(gen.diff.output$difference)
-                        names(diff.estimate.output) <- rep(paste0("diff.", char), length(difference.name))
+                        if (!is.null(diff.values)) names(diff.estimate.output) <- rep(paste0("diff.", char), length(difference.name))
 
                         ATE.estimate <- c(gen.ATE.output$ATE)
                         names(ATE.estimate) <- paste0("ATE.", char)
@@ -2617,7 +2621,7 @@ interflex.kernel <- function(data,
                         )
 
                         diff.estimate.output <- c(gen.diff.output$difference)
-                        names(diff.estimate.output) <- rep(paste0("diff.", label.name[k]), length(difference.name))
+                        if (!is.null(diff.values)) names(diff.estimate.output) <- rep(paste0("diff.", label.name[k]), length(difference.name))
                         boot.one.round <- c(boot.one.round, ME.output, E.pred.output, link.output, diff.estimate.output)
                         k <- k + 1
                     }
@@ -2718,6 +2722,10 @@ interflex.kernel <- function(data,
                     }
                     if (length(diff.values) == 3) {
                         diff.boot.matrix <- as.matrix(diff.boot.matrix)
+                    }
+                    if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                        diff.estimate.output <- NA_real_
+                        diff.boot.matrix <- matrix(NA_real_, 1, 1)
                     }
 
                     TE.boot.sd <- apply(TE.boot.matrix, 1, sd, na.rm = TRUE)
@@ -2835,6 +2843,10 @@ interflex.kernel <- function(data,
                     }
                     if (length(diff.values) == 3) {
                         diff.boot.matrix <- as.matrix(diff.boot.matrix)
+                    }
+                    if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                        diff.estimate.output <- NA_real_
+                        diff.boot.matrix <- matrix(NA_real_, 1, 1)
                     }
 
                     ME.boot.vcov <- cov(t(ME.boot.matrix), use = "na.or.complete")
@@ -3400,8 +3412,9 @@ interflex.kernel <- function(data,
 ## or undefined (1 - sqrt(machine epsilon), i.e. a hat value of essentially 1).
 LEVERAGE_MAX <- 1 - sqrt(.Machine$double.eps)
 
-## A kernel fit with at most this many usable evaluation points cannot support
-## downstream inference; interflex.kernel() stops instead of returning.
+## A kernel curve with at most this many usable evaluation points cannot support
+## downstream inference; interflex.kernel() stops instead of returning. Group
+## effects (gate = TRUE) have their own, lower limit.
 MIN_USABLE_POINTS <- 3L
 
 ## This is the codes of "createFolds" in the package caret

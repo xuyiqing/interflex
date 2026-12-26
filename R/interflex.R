@@ -1249,6 +1249,7 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             scale = scale,
             height = height,
             width = width,
+            gate = gate,
             verbose = verbose
         )
         ## When gate = TRUE, copy kernel estimates to g.est and re-plot with by.group

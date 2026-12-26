@@ -1295,7 +1295,7 @@ interflex.linear <- function(data,
                     names(output3b) <- rep("link.0", length(output3b))
 
                     output4 <- one.simu.TE.output$diff.estimate
-                    names(output4) <- rep("diff", length(output4))
+                    if (!is.null(diff.values)) names(output4) <- rep("diff", length(output4))
                     output5 <- gen.ATE(data = data, model.coef = model.coef, model.vcov = model.vcov, char = char)
                     output5 <- c(output5)
                     names(output5) <- c("ATE")
@@ -1316,6 +1316,10 @@ interflex.linear <- function(data,
                 }
                 if (length(diff.values) == 3) {
                     diff.simu.matrix <- as.matrix(diff.simu.matrix)
+                }
+                if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                    diff.estimate.output <- NA_real_
+                    diff.simu.matrix <- matrix(NA_real_, 1, 1)
                 }
 
 
@@ -1416,7 +1420,7 @@ interflex.linear <- function(data,
                     names(output3) <- rep("link", length(output3))
 
                     output4 <- one.simu.ME.output$diff.estimate
-                    names(output4) <- rep("diff", length(output4))
+                    if (!is.null(diff.values)) names(output4) <- rep("diff", length(output4))
                     # output5 <- gen.ATE(data=data,model.coef=model.coef,model.vcov=model.vcov)
                     # output5 <- c(output5)
                     # names(output5) <- c("AME")
@@ -1437,6 +1441,10 @@ interflex.linear <- function(data,
                 if (length(diff.values) == 3) {
                     diff.simu.matrix <- as.matrix(diff.simu.matrix)
                 }
+                if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                    diff.estimate.output <- NA_real_
+                    diff.simu.matrix <- matrix(NA_real_, 1, 1)
+                }
 
 
                 ME.simu.sd <- apply(ME.simu.matrix, 1, sd)
@@ -1448,7 +1456,7 @@ interflex.linear <- function(data,
                 ME.simu.CI <- t(apply(ME.simu.matrix, 1, quantile, c(0.025, 0.975)))
                 pred.simu.CI <- t(apply(pred.simu.matrix, 1, quantile, c(0.025, 0.975)))
                 link.simu.CI <- t(apply(link.simu.matrix, 1, quantile, c(0.025, 0.975)))
-                diff.simu.CI <- t(apply(diff.simu.matrix, 1, quantile, c(0.025, 0.975)))
+                diff.simu.CI <- t(apply(diff.simu.matrix, 1, quantile, c(0.025, 0.975), na.rm = TRUE))
                 # AME.simu.CI <- matrix(t(apply(AME.simu.matrix, 1, quantile, c(0.025,0.975))),nrow=1)
 
                 if (length(diff.values) == 2) {
@@ -1782,7 +1790,7 @@ interflex.linear <- function(data,
                     link.0.output <- gen.general.TE.output$link.0
 
                     diff.estimate.output <- c(gen.general.TE.output$diff.estimate)
-                    names(diff.estimate.output) <- rep(paste0("diff.", char), length(difference.name))
+                    if (!is.null(diff.values)) names(diff.estimate.output) <- rep(paste0("diff.", char), length(difference.name))
                     ATE.estimate <- c(gen.ATE(data = data.boot, model.coef = coef.boot, model.vcov = NULL, char = char))
                     names(ATE.estimate) <- paste0("ATE.", char)
                     boot.one.round <- c(boot.one.round, TE.output, E.pred.output, link.1.output, diff.estimate.output, ATE.estimate)
@@ -1804,7 +1812,7 @@ interflex.linear <- function(data,
                     link.output <- gen.general.ME.output$link
                     names(link.output) <- rep(paste0("link.", label.name[k]), neval)
                     diff.estimate.output <- c(gen.general.ME.output$diff.estimate)
-                    names(diff.estimate.output) <- rep(paste0("diff.", label.name[k]), length(difference.name))
+                    if (!is.null(diff.values)) names(diff.estimate.output) <- rep(paste0("diff.", label.name[k]), length(difference.name))
                     boot.one.round <- c(boot.one.round, ME.output, E.pred.output, link.output, diff.estimate.output)
                     k <- k + 1
                 }
@@ -1891,6 +1899,10 @@ interflex.linear <- function(data,
                 }
                 if (length(diff.values) == 3) {
                     diff.boot.matrix <- as.matrix(diff.boot.matrix)
+                }
+                if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                    diff.estimate.output <- NA_real_
+                    diff.boot.matrix <- matrix(NA_real_, 1, 1)
                 }
 
                 TE.boot.sd <- apply(TE.boot.matrix, 1, sd, na.rm = TRUE)
@@ -2009,6 +2021,10 @@ interflex.linear <- function(data,
                 }
                 if (length(diff.values) == 3) {
                     diff.boot.matrix <- as.matrix(diff.boot.matrix)
+                }
+                if (is.null(diff.values)) { # nothing to compare: one row of NA, as with "delta"
+                    diff.estimate.output <- NA_real_
+                    diff.boot.matrix <- matrix(NA_real_, 1, 1)
                 }
 
                 ME.boot.vcov <- cov(t(ME.boot.matrix), use = "na.or.complete")
