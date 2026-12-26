@@ -410,6 +410,8 @@ bootstrapGTE <- function(
     poly_degree          = poly_degree,
     spline_df            = spline_df,
     spline_degree        = spline_degree,
+    outcome_model_type   = outcome_model_type,
+    ps_model_type        = ps_model_type,
     lambda_seq           = lambda_seq,
     verbose              = verbose
   )
