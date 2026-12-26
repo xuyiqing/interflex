@@ -24,6 +24,8 @@
 #' @param lambda_cv A named list with pre-specified lambda values (e.g., `list(outcome=..., treatment=...)`)
 #'   to be used instead of cross-validation. Typically used during bootstrapping.
 #' @param lambda_seq A custom numeric vector of lambda values for the glmnet grid search.
+#' @param weights Character string, optional name of the weighting variable in `data`. Only
+#'   for linear outcome and treatment models.
 #' @param verbose Logical, whether to print progress messages.
 #'
 #' @return A list containing detailed results, including the final GATE data.frame,
@@ -48,6 +50,7 @@ estimateGATE_PLR <- function(
 
   lambda_cv  = NULL,  # list(outcome=..., treatment=...)
   lambda_seq = NULL,  # lambda grid for glmnet
+  weights    = NULL,  # weighting variable name
 
   verbose    = TRUE
 ) {
@@ -72,6 +75,10 @@ estimateGATE_PLR <- function(
   Yv <- data[[Y]]
   Dv <- data[[D]]
   Xv <- data[[X]]
+  if (!is.null(weights) && !(outcome_model_type == "linear" && treatment_model_type == "linear")) {
+    stop("Weights are only supported with linear outcome and treatment models.")
+  }
+  Wv <- if (is.null(weights)) rep(1, nrow(data)) else data[[weights]]
 
   # 1) build or validate XZ_design 
   if (!is.null(XZ_design)) {
@@ -161,7 +168,8 @@ estimateGATE_PLR <- function(
     if (type == "linear") {
       df <- data.frame(y=y, Xm)
       colnames(df)[-1] <- colnames(Xm)
-      lm0 <- lm(y ~ ., data=df)
+      # do.call passes the weights by value: a covariate cannot mask them
+      lm0 <- do.call(lm, list(y ~ ., data=df, weights=Wv))
       return(list(
         fit    = lm0,
         type   = "lm",
@@ -241,7 +249,7 @@ estimateGATE_PLR <- function(
   lvls  <- levels(fac)
   gate  <- sapply(lvls, function(lv) {
     idx <- which(fac == lv)
-    coef(lm(ytilde[idx] ~ dtilde[idx]))[2]
+    coef(lm(ytilde[idx] ~ dtilde[idx], weights = Wv[idx]))[2]
   })
   gate_df <- data.frame(X=lvls, GATE=gate, stringsAsFactors=FALSE)
 
@@ -288,6 +296,7 @@ bootstrapGATE_PLR <- function(
   spline_df            = 4,
   spline_degree        = 2,
   lambda_seq           = NULL,
+  weights              = NULL,
   CI = TRUE,
   cores = 8,
   parallel_ready = FALSE,
@@ -313,6 +322,7 @@ bootstrapGATE_PLR <- function(
     spline_degree        = spline_degree,
     lambda_cv            = NULL,      # let full-sample CV select lambda's
     lambda_seq           = lambda_seq,
+    weights              = weights,
     verbose              = verbose
   )
 
@@ -363,6 +373,7 @@ bootstrapGATE_PLR <- function(
           spline_degree        = spline_degree,
           lambda_cv            = lambda_used,  # reuse full-sample lambda's
           lambda_seq           = lambda_seq,
+          weights              = weights,
           verbose              = FALSE
         ), error = function(e) NULL)
 

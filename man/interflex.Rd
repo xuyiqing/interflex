@@ -43,7 +43,7 @@ interflex(estimator, data, Y, D, X, treat.type = NULL,
   \item{IV}{a character vector of instrument variable names (only supported when \bold{method} = "linear").}
   \item{FE}{a character vector of fixed-effect indicator names (only supported when \bold{method} = "linear").}
   \item{full.moderate}{a logical flag indicating whether to use a fully moderated model, i.e., include additional interactions between \bold{X} and other covariates \bold{Z}.}
-  \item{weights}{a string, name of the weighting variable.}
+  \item{weights}{a string, name of the weighting variable. Not used by \bold{estimator} = "lasso", "dml" or "grf", which give a warning and unweighted estimates.}
   \item{na.rm}{a logical flag indicating whether to list-wise delete missing data in required variables. If \bold{na.rm} = FALSE, the function errors when missing values exist.}
   \item{Xunif}{a logical flag controlling whether to transform \bold{X} to its percentile rank (scaled to 0--100).}
   \item{CI}{a logical flag indicating whether to compute confidence intervals (if \bold{CI} = FALSE, CI-related bootstrap/simulation routines are skipped when applicable).}

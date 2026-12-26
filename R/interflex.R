@@ -1331,6 +1331,10 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             ylim = ylim
         )
     }
+    if (estimator %in% c("grf", "dml") && !is.null(weights)) {
+        warning("The ", estimator, " estimator does not use \"weights\": the estimates are unweighted.", call. = FALSE)
+        weights <- NULL
+    }
     if (estimator == "grf") {
         output <- interflex.grf(
             data = data,
