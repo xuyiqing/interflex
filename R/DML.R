@@ -566,13 +566,14 @@
                                 model.y, param.y, param.grid.y, scoring.y,
                                 model.t, param.t, param.grid.t, scoring.t,
                                 CV, n.folds, cf.n.folds, cf.n.rep, gate,
+                                treat.type,
                                 xlim = NULL,
                                 user_xlim_explicit = FALSE) {
 
     # 1. Detect outcome / treatment type
     y_vals <- sort(unique(data[[Y]]))
     discrete_outcome <- length(y_vals) == 2L && all(y_vals == c(0, 1))
-    discrete_treatment <- length(unique(data[[D]])) <= 5L
+    discrete_treatment <- treat.type == "discrete"
 
     # 2. Covariates
     if (is.null(Z)) Z <- character(0)
@@ -727,21 +728,17 @@
                                  xlim = xlim,
                                  user_xlim_explicit = user_xlim_explicit)
 
-    #     If Y was scaled, rescale psi-derived quantities back to original units
-    if (is_scale_sensitive && !is.null(scale_info[[Y]])) {
-        y_sd <- scale_info[[Y]]$sd
-        cate_df[["ME"]]                    <- cate_df[["ME"]]                    * y_sd
-        cate_df[["sd"]]                    <- cate_df[["sd"]]                    * y_sd
-        cate_df[["lower CI(95%)"]]         <- cate_df[["lower CI(95%)"]]         * y_sd
-        cate_df[["upper CI(95%)"]]         <- cate_df[["upper CI(95%)"]]         * y_sd
-        cate_df[["lower uniform CI(95%)"]] <- cate_df[["lower uniform CI(95%)"]] * y_sd
-        cate_df[["upper uniform CI(95%)"]] <- cate_df[["upper uniform CI(95%)"]] * y_sd
-    }
-
     # 11. Compute GATE (conditional)
     gate_df <- data.frame()
     if (isTRUE(gate)) {
         gate_df <- .compute_gate_blp(dml_model, data[[X]], X)
+    }
+
+    #     If Y was scaled, put both tables (every column but X) back in Y's units
+    if (is_scale_sensitive && !is.null(scale_info[[Y]])) {
+        y_sd <- scale_info[[Y]]$sd
+        cate_df[-1L] <- cate_df[-1L] * y_sd
+        if (nrow(gate_df) > 0L) gate_df[-1L] <- gate_df[-1L] * y_sd
     }
 
     # 12. Return
@@ -863,7 +860,8 @@ interflex.dml <- function(data,
                 data_part, Y, D, X, Z,
                 model.y, param.y, param.grid.y, scoring.y,
                 model.t, param.t, param.grid.t, scoring.t,
-                CV, n.folds, cf.n.folds, cf.n.rep, gate
+                CV, n.folds, cf.n.folds, cf.n.rep, gate,
+                treat.type = treat.type
             )
 
             TE.output.all.list[[other.treat.origin[char]]] <- result$cate_df
@@ -877,6 +875,7 @@ interflex.dml <- function(data,
             model.y, param.y, param.grid.y, scoring.y,
             model.t, param.t, param.grid.t, scoring.t,
             CV, n.folds, cf.n.folds, cf.n.rep, gate,
+            treat.type = treat.type,
             xlim = xlim,
             user_xlim_explicit = user_xlim_explicit
         )

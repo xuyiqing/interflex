@@ -84,8 +84,18 @@ inter.test <- function(out,
     max.XX <- max(data.x)
 
     if (percentile) {
+        ## percentiles of the moderator in the data, as in interflex(); data.x is
+        ## only the evaluation grid of the fit
+        X.values <- out$diff.info[["X.values"]]
+        if (is.null(X.values)) {
+            stop("This fit does not store the moderator, which \"percentile = TRUE\" needs. Refit it with this version of interflex, or give \"diff.values\" on the scale of the moderator.")
+        }
         diff.pc <- diff.values
-        diff.values <- quantile(data.x, probs = diff.values)
+        diff.values <- quantile(X.values, probs = diff.values)
+        ## the ends of the grid can miss the data's range by rounding error
+        eps <- 1e-8 * (max.XX - min.XX)
+        diff.values[abs(diff.values - min.XX) < eps] <- min.XX
+        diff.values[abs(diff.values - max.XX) < eps] <- max.XX
     }
 
     for (a in diff.values) {

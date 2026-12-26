@@ -43,7 +43,7 @@ interflex(estimator, data, Y, D, X, treat.type = NULL,
   \item{IV}{a character vector of instrument variable names (only supported when \bold{method} = "linear").}
   \item{FE}{a character vector of fixed-effect indicator names (only supported when \bold{method} = "linear").}
   \item{full.moderate}{a logical flag indicating whether to use a fully moderated model, i.e., include additional interactions between \bold{X} and other covariates \bold{Z}.}
-  \item{weights}{a string, name of the weighting variable.}
+  \item{weights}{a string, name of the weighting variable. Not used by \bold{estimator} = "lasso", "dml" or "grf", which give a warning and unweighted estimates.}
   \item{na.rm}{a logical flag indicating whether to list-wise delete missing data in required variables. If \bold{na.rm} = FALSE, the function errors when missing values exist.}
   \item{Xunif}{a logical flag controlling whether to transform \bold{X} to its percentile rank (scaled to 0--100).}
   \item{CI}{a logical flag indicating whether to compute confidence intervals (if \bold{CI} = FALSE, CI-related bootstrap/simulation routines are skipped when applicable).}
@@ -83,8 +83,8 @@ interflex(estimator, data, Y, D, X, treat.type = NULL,
   \item{n.folds}{an integer specifying the number of folds used in DML cross-fitting (DML estimator).}
   \item{n.jobs}{an integer specifying the number of parallel jobs used in the Python implementation for DML (default -1 uses all available cores).}
   \item{cf.n.folds}{an integer specifying the number of folds for internal cross-fitting (DML estimator).}
-  \item{gate}{a logical flag indicating whether to compute group-specific ATEs (GATE) in the DML estimator (if supported by the underlying Python routine).}
-  \item{grf.num.trees}{an integer specifying the number of trees for the generalized random forest when \bold{estimator}="grf".}
+  \item{gate}{a logical flag indicating whether to also estimate the average effect within each level of a discrete moderator (group effects), saved in \code{g.est}. Available for \bold{estimator} = "linear", "kernel", "lasso", "dml" and "grf".}
+  \item{grf.num.trees}{an integer specifying the number of trees for the generalized random forest when \bold{estimator}="grf". The effect curve is the average effect among units with the same moderator value: the forest's doubly robust scores, one per unit, are regressed on a spline in \bold{X}. Group effects (\bold{gate} = TRUE) average the same scores within each level of \bold{X}.}
   \item{signal}{(LASSO estimator) which signal to use when \bold{treat.type}="discrete": one of "outcome", "ipw", or "aipw".}
   \item{estimand}{(LASSO estimator) the target estimand when \bold{treat.type}="discrete": one of "ATE" or "ATT".}
   \item{basis.type}{(LASSO estimator) basis expansion for the moderator: one of "polynomial", "bspline", or "none".}
