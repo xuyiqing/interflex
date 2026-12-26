@@ -83,7 +83,7 @@ interflex(estimator, data, Y, D, X, treat.type = NULL,
   \item{n.folds}{an integer specifying the number of folds used in DML cross-fitting (DML estimator).}
   \item{n.jobs}{an integer specifying the number of parallel jobs used in the Python implementation for DML (default -1 uses all available cores).}
   \item{cf.n.folds}{an integer specifying the number of folds for internal cross-fitting (DML estimator).}
-  \item{gate}{a logical flag indicating whether to compute group-specific ATEs (GATE) in the DML estimator (if supported by the underlying Python routine).}
+  \item{gate}{a logical flag indicating whether to also estimate the average effect within each level of a discrete moderator (group effects), saved in \code{g.est}. Available for \bold{estimator} = "linear", "kernel", "lasso", "dml" and "grf".}
   \item{grf.num.trees}{an integer specifying the number of trees for the generalized random forest when \bold{estimator}="grf". The effect curve is the average effect among units with the same moderator value: the forest's doubly robust scores, one per unit, are regressed on a spline in \bold{X}. Group effects (\bold{gate} = TRUE) average the same scores within each level of \bold{X}.}
   \item{signal}{(LASSO estimator) which signal to use when \bold{treat.type}="discrete": one of "outcome", "ipw", or "aipw".}
   \item{estimand}{(LASSO estimator) the target estimand when \bold{treat.type}="discrete": one of "ATE" or "ATT".}
