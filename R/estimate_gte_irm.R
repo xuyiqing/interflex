@@ -325,7 +325,11 @@ estimateGTE <- function(
   }
 
   # 7) collapse by X 
-  gte_vals <- tapply(est_signal * Wvec, Xvec, sum) / tapply(Wvec, Xvec, sum)
+  gte_vals <- if (is.null(weights)) {
+    tapply(est_signal, Xvec, mean)
+  } else {
+    tapply(est_signal * Wvec, Xvec, sum) / tapply(Wvec, Xvec, sum)
+  }
   gte_df   <- data.frame(
     X   = names(gte_vals),
     GTE = as.numeric(gte_vals),
