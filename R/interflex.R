@@ -1038,6 +1038,8 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
     diff.info[["diff.values.plot"]] <- diff.values.plot
     diff.info[["diff.values"]] <- diff.values
     diff.info[["difference.name"]] <- difference.name
+    ## inter.test() needs the moderator itself to turn percentiles into values
+    diff.info[["X.values"]] <- as.numeric(data[, X])
 
     # Fixed effects
     ## change fixed effect variable to factor
@@ -1247,6 +1249,7 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             scale = scale,
             height = height,
             width = width,
+            gate = gate,
             verbose = verbose
         )
         ## When gate = TRUE, copy kernel estimates to g.est and re-plot with by.group
@@ -1327,6 +1330,10 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             xlim = xlim,
             ylim = ylim
         )
+    }
+    if (estimator %in% c("grf", "dml") && !is.null(weights)) {
+        warning("The ", estimator, " estimator does not use \"weights\": the estimates are unweighted.", call. = FALSE)
+        weights <- NULL
     }
     if (estimator == "grf") {
         output <- interflex.grf(

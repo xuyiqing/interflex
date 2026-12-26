@@ -32,6 +32,8 @@
 #'   fit) to be used instead of cross-validation. Elements can be `outcome1`,
 #'   `outcome0`, `treatment`. Used during bootstrapping.
 #' @param lambda_seq A custom numeric vector of lambda values for the glmnet grid search.
+#' @param weights Character string, optional name of the weighting variable in `data`. Only
+#'   for the linear outcome model with the "outcome" signal and the ATE.
 #' @param verbose Logical, whether to print progress messages to the console.
 #'
 #' @return A list containing detailed results of the estimation, including the final
@@ -58,6 +60,7 @@ estimateGTE <- function(
   ps_model_type      = "lasso",  # "linear","ridge","lasso"
   lambda_cv    = NULL,    # list(outcome1, outcome0, treatment)
   lambda_seq   = NULL,    
+  weights      = NULL,    # weighting variable name
   verbose      = TRUE
 ) {
   if (!requireNamespace("glmnet", quietly = TRUE)) {
@@ -82,6 +85,11 @@ estimateGTE <- function(
   Dvec <- data[[D]]
   Xvec <- data[[X]]
   if (!all(Dvec %in% c(0,1))) stop("D must be 0/1.")
+  if (!is.null(weights) &&
+      !(outcome_model_type == "linear" && signal == "outcome" && estimand == "ATE")) {
+    stop("Weights are only supported with the linear outcome model and the ATE.")
+  }
+  Wvec <- if (is.null(weights)) rep(1, nrow(data)) else data[[weights]]
 
   # 2) prepare Z_nonFE & FE_dummies 
   Z_nonFE <- if (!is.null(Z)) {
@@ -170,11 +178,12 @@ estimateGTE <- function(
   lambda_used <- list(outcome1=NULL, outcome0=NULL, treatment=NULL)
 
   # helper for outcome fits
-  fit_outcome <- function(y, Xm, type, lam, pf) {
+  fit_outcome <- function(y, Xm, type, lam, pf, obs_weights) {
     if (type == "linear") {
       df_lin <- data.frame(y = y, Xm)
       colnames(df_lin)[-1] <- colnames(Xm)
-      lm0 <- lm(y ~ ., data = df_lin)
+      # do.call passes the weights by value: a covariate cannot mask them
+      lm0 <- do.call(lm, list(y ~ ., data = df_lin, weights = obs_weights))
       return(list(
         refit  = lm0,
         active = seq_len(ncol(Xm)),
@@ -264,9 +273,9 @@ estimateGTE <- function(
     pf <- rep(1, p); pf[fe_cols] <- 0
 
     o1 <- fit_outcome(y1, X1, outcome_model_type,
-                      if(!is.null(lambda_cv)) lambda_cv$outcome1 else NULL, pf)
+                      if(!is.null(lambda_cv)) lambda_cv$outcome1 else NULL, pf, Wvec[idx1])
     o0 <- fit_outcome(y0, X0, outcome_model_type,
-                      if(!is.null(lambda_cv)) lambda_cv$outcome0 else NULL, pf)
+                      if(!is.null(lambda_cv)) lambda_cv$outcome0 else NULL, pf, Wvec[idx0])
 
     mu1_hat <- predict(o1$refit, newdata=as.data.frame(XZ_design))
     mu0_hat <- predict(o0$refit, newdata=as.data.frame(XZ_design))
@@ -316,7 +325,11 @@ estimateGTE <- function(
   }
 
   # 7) collapse by X 
-  gte_vals <- tapply(est_signal, Xvec, mean)
+  gte_vals <- if (is.null(weights)) {
+    tapply(est_signal, Xvec, mean)
+  } else {
+    tapply(est_signal * Wvec, Xvec, sum) / tapply(Wvec, Xvec, sum)
+  }
   gte_df   <- data.frame(
     X   = names(gte_vals),
     GTE = as.numeric(gte_vals),
@@ -386,6 +399,7 @@ bootstrapGTE <- function(
   spline_df            = 4,
   spline_degree        = 2,
   lambda_seq           = NULL,
+  weights              = NULL,
   CI = TRUE,
   cores = 8,
   parallel_ready = FALSE,
@@ -410,7 +424,10 @@ bootstrapGTE <- function(
     poly_degree          = poly_degree,
     spline_df            = spline_df,
     spline_degree        = spline_degree,
+    outcome_model_type   = outcome_model_type,
+    ps_model_type        = ps_model_type,
     lambda_seq           = lambda_seq,
+    weights              = weights,
     verbose              = verbose
   )
 
@@ -464,6 +481,7 @@ bootstrapGTE <- function(
           ps_model_type        = ps_model_type,
           lambda_cv            = lambda_used,
           lambda_seq           = lambda_seq,
+          weights              = weights,
           verbose              = FALSE
         )$gte_df$GTE, error = function(e) NULL)
         p()

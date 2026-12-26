@@ -24,6 +24,24 @@
 
 10. With `vartype = "bootstrap"` (and in the lasso estimator), the uniform confidence band was too narrow with few bootstrap draws: at the default `nboots = 200` it was close to the range of the bootstrap draws. It is now the estimate plus or minus a common multiple of the bootstrap standard error, the rule already used with `vartype = "delta"`. Uniform bands differ from earlier versions; estimates, standard errors and pointwise intervals do not, except that a lasso fit with three or more treatment arms uses different random draws after the first comparison, even with the same seed.
 
+11. `estimator = "grf"`, group effects (`gate = TRUE`): the standard errors were about nine times too small, so the confidence intervals were far too narrow. Group effects are now the averages of the forest's doubly robust scores, with their standard error, as in `grf::average_treatment_effect()`. The estimates change too: they used to be pulled toward each other.
+
+12. `estimator = "grf"`, effect curve: the curve was computed with every covariate set to 0. It is now the average effect among units with the same value of the moderator, the definition used in the manual.
+
+13. `inter.test(percentile = TRUE)` used percentiles of the evenly spaced evaluation grid. It now uses percentiles of the moderator, as `interflex(percentile = TRUE)` does. Results change most when the moderator is skewed. A fit saved by an earlier version has to be refitted before using this option.
+
+14. DML group effects (`gate = TRUE`) are now in the outcome's units when `model.y` or `model.t` is a neural network or boosting (`"nn"`, `"hgb"`). They were divided by the standard deviation of the outcome.
+
+15. `weights` now applies to the group effects of the linear estimator, which ignored it. The `dml` and `grf` estimators warn that they do not use `weights`; before, `dml` ignored it silently and `grf` stopped with an error.
+
+16. The group effects of the linear estimator now come from the linear model. The estimates, but not their confidence intervals, came from a cross-validated lasso and changed slightly with the random seed.
+
+17. `estimator = "dml"` now respects `treat.type = "continuous"` when the treatment has five or fewer values. With three to five values the call stopped; with two it was treated as discrete.
+
+18. `estimator = "kernel"` with `gate = TRUE` now works when the moderator has two or three levels, and `vartype = "bootstrap"` (kernel, linear) and `"simu"` (linear) now work when it has fewer than five.
+
+19. `estimator = "lasso"` with `gate = TRUE` no longer stops when the treatment column is named `D`.
+
 ## interflex 1.4.1
 
 [CRAN v1.4.1, released 2026-09-20.]{.text-muted}

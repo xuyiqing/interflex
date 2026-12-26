@@ -114,7 +114,8 @@ interflex.lasso_discrete <- function(
     }
 
     for (char in other.treat) {
-      data_part <- subset(data, data[[D]] %in% c(treat.info[["base"]], char))
+      # not subset(): there, a column named "D" would hide the argument D
+      data_part <- data[data[[D]] %in% c(treat.info[["base"]], char), , drop = FALSE]
       data_part[data_part[[D]] == treat.info[["base"]], D] <- 0L
       data_part[data_part[[D]] == char,            D] <- 1L
       data_part[[D]] <- as.numeric(data_part[[D]])
