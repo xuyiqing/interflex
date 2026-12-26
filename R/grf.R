@@ -40,7 +40,6 @@ interflex.grf <- function(data,
                           height = 7,
                           width = 10) {
     covariates <- c(X, Z)
-    length.covariates <- length(covariates)
 
     diff.values.plot <- diff.info[["diff.values.plot"]]
     ti <- .extract_treat_info(treat.info)
@@ -77,24 +76,13 @@ interflex.grf <- function(data,
             data_part[data_part[[D]] == char, D] <- 1L
             data_part[[D]] <- as.numeric(data_part[[D]])
             causal.forest <- causal_forest(data_part[covariates], data_part[[Y]], data_part[[D]], num.trees = num.trees)
-            X.test <- matrix(0, 50, length.covariates)
-            X.test[, 1] <- seq(min(data_part[[X]]), max(data_part[[X]]), length.out = 50)
-            causal.forest.hat <- predict(causal.forest, X.test, estimate.variance = TRUE)
-            causal.forest.hat.pred <- causal.forest.hat$predictions
-            causal.forest.hat.sigma <- sqrt(causal.forest.hat$variance.estimates)
-
-            TE.output.all <- data.frame(
-                "X" = X.test[, 1],
-                "ME" = causal.forest.hat.pred,
-                "sd" = causal.forest.hat.sigma,
-                "lower CI(95%)" = causal.forest.hat.pred - 1.96 * causal.forest.hat.sigma,
-                "upper CI(95%)" = causal.forest.hat.pred + 1.96 * causal.forest.hat.sigma
-            )
+            scores <- .grf_scores(causal.forest)
+            TE.output.all <- .grf_curve(scores, data_part[[X]])
             TE.output.all.list[[other.treat.origin[char]]] <- TE.output.all
 
             if (isTRUE(gate)) {
                 gate.list[[other.treat.origin[char]]] <- .grf_group_effects(
-                    .grf_scores(causal.forest), data_part[[X]]
+                    scores, data_part[[X]]
                 )
             }
         }
@@ -183,6 +171,46 @@ interflex.grf <- function(data,
         ), call. = FALSE)
     }
     grf::get_scores(forest, debiasing.weights = (forest$W.orig - e.trim) / (e.trim * (1 - e.trim)))
+}
+
+# Effect curve: the average effect among units with the same moderator value,
+# E[Y(1) - Y(0) | X = x], estimated by regressing the scores on a spline in X
+# (heteroskedasticity-robust variance), as the DML estimator does.
+.grf_curve <- function(scores, x, n.grid = 50) {
+    x <- as.numeric(x)
+    grid <- seq(min(x), max(x), length.out = n.grid)
+    lv <- sort(unique(x))
+    if (length(lv) <= 5) {
+        # few values: the average effect at each value, joined by straight lines
+        degree <- 1
+        knots <- lv[-c(1, length(lv))]
+    } else {
+        degree <- 2
+        knots <- unique(quantile(x, c(0.25, 0.5, 0.75), names = FALSE))
+        knots <- knots[knots > min(x) & knots < max(x)]
+    }
+    basis <- function(at) {
+        bs(at, knots = knots, degree = degree, Boundary.knots = range(x), intercept = TRUE)
+    }
+    B <- basis(x)
+    # values bunched at a few points may not support every knot
+    while (length(knots) > 0 && qr(B)$rank < ncol(B)) {
+        knots <- knots[-ceiling(length(knots) / 2)]
+        B <- basis(x)
+    }
+    bread <- solve(crossprod(B))
+    beta <- bread %*% crossprod(B, scores)
+    V <- bread %*% crossprod(B * as.numeric(scores - B %*% beta)) %*% bread
+    B.grid <- basis(grid)
+    est <- as.numeric(B.grid %*% beta)
+    se <- sqrt(pmax(rowSums((B.grid %*% V) * B.grid), 0))
+    data.frame(
+        "X" = grid,
+        "ME" = est,
+        "sd" = se,
+        "lower CI(95%)" = est - 1.96 * se,
+        "upper CI(95%)" = est + 1.96 * se
+    )
 }
 
 # Average effect within each level of the moderator, from the scores
