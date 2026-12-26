@@ -69,6 +69,7 @@ interflex.grf <- function(data,
     treat.base <- treat.info[["base"]]
 
     TE.output.all.list <- list()
+    gate.list <- list()
     if (treat.type == "discrete") {
         for (char in other.treat) {
             data_part <- data[data[[D]] %in% c(treat.base, char), ]
@@ -90,6 +91,12 @@ interflex.grf <- function(data,
                 "upper CI(95%)" = causal.forest.hat.pred + 1.96 * causal.forest.hat.sigma
             )
             TE.output.all.list[[other.treat.origin[char]]] <- TE.output.all
+
+            if (isTRUE(gate)) {
+                gate.list[[other.treat.origin[char]]] <- .grf_group_effects(
+                    .grf_scores(causal.forest), data_part[[X]]
+                )
+            }
         }
     }
     if (treat.type == "discrete") {
@@ -108,53 +115,7 @@ interflex.grf <- function(data,
         )
     }
 
-    # GATE estimation
     if (isTRUE(gate)) {
-        gate.list <- list()
-
-        for (char in other.treat) {
-            data_part <- data[data[[D]] %in% c(treat.base, char), ]
-            data_part[data_part[[D]] == treat.base, D] <- 0L
-            data_part[data_part[[D]] == char, D] <- 1L
-            data_part$D_num <- as.numeric(data_part[[D]])
-
-            # Fit causal forest (reuse same specification as the smooth CATE)
-            cf <- causal_forest(
-                data_part[covariates],
-                data_part[[Y]],
-                data_part$D_num,
-                num.trees = num.trees
-            )
-
-            # Individual CATEs
-            cate_i <- predict(cf)$predictions
-            var_i <- predict(cf, estimate.variance = TRUE)$variance.estimates
-
-            # Aggregate by X group
-            X_vals <- data_part[[X]]
-            groups <- sort(unique(X_vals))
-
-            gate_est <- numeric(length(groups))
-            gate_se <- numeric(length(groups))
-            for (k in seq_along(groups)) {
-                idx <- which(X_vals == groups[k])
-                gate_est[k] <- mean(cate_i[idx])
-                # SE via delta method: SE(mean) = sqrt(mean(var_i) / n_group)
-                gate_se[k] <- sqrt(mean(var_i[idx]) / length(idx))
-            }
-
-            res <- data.frame(
-                X                       = groups,
-                ME                      = gate_est,
-                sd                      = gate_se,
-                `lower CI(95%)`         = gate_est - 1.96 * gate_se,
-                `upper CI(95%)`         = gate_est + 1.96 * gate_se,
-                check.names = FALSE
-            )
-
-            gate.list[[other.treat.origin[char]]] <- res
-        }
-
         final.output$g.est <- gate.list
     }
 
@@ -202,4 +163,39 @@ interflex.grf <- function(data,
 
     class(final.output) <- "interflex"
     return(final.output)
+}
+
+# --------------------------------------------------------------------------
+# Doubly robust scores of a causal forest with a 0/1 treatment, one per unit.
+# Their average over any set of units estimates that set's average effect, and
+# unlike the forest's own predictions they are close to independent, so the
+# usual standard error of a mean applies (grf::average_treatment_effect() does
+# the same). Extreme propensity scores are trimmed as in the DML estimator.
+# --------------------------------------------------------------------------
+.grf_scores <- function(forest, trim = 0.01) {
+    e <- forest$W.hat
+    e.trim <- pmin(pmax(e, trim), 1 - trim)
+    n.trim <- sum(e != e.trim)
+    if (n.trim > 0) {
+        warning(sprintf(
+            "The forest's estimated treatment probability is below %s or above %s for %d of %d units and was set to that limit. The treated and comparison groups overlap little there; the effects may be unreliable.",
+            trim, 1 - trim, n.trim, length(e)
+        ), call. = FALSE)
+    }
+    grf::get_scores(forest, debiasing.weights = (forest$W.orig - e.trim) / (e.trim * (1 - e.trim)))
+}
+
+# Average effect within each level of the moderator, from the scores
+.grf_group_effects <- function(scores, x) {
+    groups <- sort(unique(x))
+    est <- vapply(groups, function(g) mean(scores[x == g]), numeric(1))
+    se <- vapply(groups, function(g) sd(scores[x == g]) / sqrt(sum(x == g)), numeric(1))
+    data.frame(
+        X               = groups,
+        ME              = est,
+        sd              = se,
+        `lower CI(95%)` = est - 1.96 * se,
+        `upper CI(95%)` = est + 1.96 * se,
+        check.names = FALSE
+    )
 }
