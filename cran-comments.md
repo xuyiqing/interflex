@@ -23,11 +23,11 @@ return structure changed.
 ## Test environments
 
 * local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-26)
-* win-builder (R-devel): submitted 2026-12-26, result to be added
+* win-builder: Windows, R-devel (2026-12-25 r91158) (checked 2026-12-26)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 0 notes, in both environments
 
 The package's full test suite (140 tests; all but a few smoke tests are
 skipped on CRAN with `skip_on_cran()`) also passes locally against the
