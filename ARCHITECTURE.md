@@ -321,6 +321,9 @@ error; if half or fewer remain, a warning is raised instead of a stop.
   `diff.estimate`'s bootstrap SE, fixed as a side effect of passing
   `diff.fits` explicitly per replicate). If any `diff.values` fit is
   unusable, all reported differences and their SEs are NA, with one warning.
+  With `vartype = "delta"` the SEs come from the fits' influence functions
+  (`.kernel_influence()`): each observation's contributions to the two effects
+  are subtracted before squaring, as in `gen.ATE.sd()`.
 
 ### Data flow: one evaluation point
 
