@@ -1,5 +1,5 @@
 ## Kernel estimator: delta-method standard errors with a nonlinear outcome model,
-## instruments with and without fixed effects.
+## instruments with and without fixed effects, and intervals with fixed effects.
 
 quiet <- function(expr) {
     utils::capture.output(out <- suppressMessages(suppressWarnings(expr)))
@@ -123,4 +123,12 @@ test_that("the curve's SEs with instruments are the robust ones", {
     expect_equal(as.numeric(out[1, 2]), as.numeric(coef(m)["dc"]), tolerance = 1e-5)
     robust <- sqrt(sandwich::vcovHC(m, type = "HC1")["dc", "dc"])
     expect_equal(as.numeric(out[1, "sd"]), robust, tolerance = 1e-3)
+})
+
+test_that("intervals with fixed effects use the residual degrees of freedom", {
+    d <- make_iv()
+    out <- fit_kernel(d, Y = "yc", D = "dc", Z = "z", FE = "g")$est.kernel[[1]]
+    multiplier <- (out[, 5] - out[, 2]) / out[, 3]
+    ## 500 observations, 4 slopes and 5 groups
+    expect_equal(as.numeric(multiplier), rep(qt(0.975, 500 - 9), nrow(out)), tolerance = 1e-6)
 })

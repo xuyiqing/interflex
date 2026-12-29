@@ -46,6 +46,8 @@
 
 23. With `IV` and no `FE`, the kernel estimator's standard errors and intervals for the effect curve and predicted outcomes (`vartype = "delta"`) now use the robust variance, as the differences and the average effect already did. They used a variance that treats the kernel weights as error variances and assumes equal error variance, and were usually too small. Estimates are unchanged.
 
+24. With `FE` and no `IV`, the kernel estimator's confidence intervals (`vartype = "delta"`) now use the residual degrees of freedom. They used the number of estimated coefficients, so the intervals were too wide, mostly with few groups. Estimates and standard errors are unchanged.
+
 # interflex 1.4.1
 
 CRAN v1.4.1, released 2026-09-20.

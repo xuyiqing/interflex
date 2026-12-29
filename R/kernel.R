@@ -557,7 +557,7 @@ interflex.kernel <- function(data,
 
         return(list(
             result = result, model.vcov = model.vcov,
-            model.df = degrees_freedom(fe_res, type = "k"), data.touse = data.touse,
+            model.df = degrees_freedom(fe_res, type = "resid"), data.touse = data.touse,
             influence = if (influence) .kernel_influence(fe_res, which(R)),
             status = "ok", aliased = character(0)
         ))
