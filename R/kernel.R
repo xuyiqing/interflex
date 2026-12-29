@@ -1320,7 +1320,12 @@ interflex.kernel <- function(data,
     # reused by every non-bootstrap call; the bootstrap loop builds its own.
     diff.fits.main <- NULL
     if (!is.null(diff.values)) {
-        diff.fits.main <- lapply(diff.values, function(v) wls(x = v, data = data, bw = bw, weights = w, Xdensity = Xdensity))
+        diff.fits.main <- lapply(diff.values, function(v) {
+            wls(
+                x = v, data = data, bw = bw, weights = w, Xdensity = Xdensity,
+                influence = isTRUE(CI) && vartype == "delta"
+            )
+        })
         diff.status.main <- vapply(diff.fits.main, function(r) r$status, character(1))
         if (any(diff.status.main != "ok")) {
             bad.idx <- which(diff.status.main != "ok")[1]
@@ -1388,7 +1393,7 @@ interflex.kernel <- function(data,
             }
             temp.vcov.matrix <- model.vcov[target.slice, target.slice]
             if (to.diff) {
-                return(list(vec = vec, temp.vcov.matrix = temp.vcov.matrix))
+                return(stats::setNames(vec, target.slice))
             }
             delta.sd <- sqrt((t(vec) %*% temp.vcov.matrix %*% vec)[1, 1])
             return(delta.sd)
@@ -1435,7 +1440,7 @@ interflex.kernel <- function(data,
             }
 
             if (to.diff) {
-                return(list(vec = vec, temp.vcov.matrix = temp.vcov.matrix))
+                return(stats::setNames(vec, target.slice))
             }
 
             delta.sd <- sqrt((t(vec) %*% temp.vcov.matrix %*% vec)[1, 1])
@@ -1925,6 +1930,27 @@ interflex.kernel <- function(data,
             return(list(difference = difference, difference.sd = difference.sd))
         }
 
+        # Delta-method standard errors. The effects being compared come from
+        # separate local fits that share observations, so each observation's
+        # contributions to the two effects are subtracted before squaring. The
+        # fits carry no influence when the bootstrap supplies the standard errors.
+        effect.influence <- lapply(diff.fits, function(fit) {
+            if (is.null(fit$influence)) {
+                return(NULL)
+            }
+            grad <- gen.sd(fit, char = char, D.ref = D.ref, to.diff = TRUE)
+            use <- intersect(names(grad), colnames(fit$influence$psi))
+            out <- numeric(nrow(fit$data.touse))
+            out[fit$influence$rows] <- drop(fit$influence$psi[, use, drop = FALSE] %*% grad[use])
+            out
+        })
+        diff.sd <- function(i, j) {
+            if (is.null(effect.influence[[i]]) || is.null(effect.influence[[j]])) {
+                return(NA_real_)
+            }
+            sqrt(sum((effect.influence[[i]] - effect.influence[[j]])^2))
+        }
+
         if (length(diff.values) == 2) {
             if (treat.type == "discrete") {
                 difference <- c(est.TE(diff.values[2]) - est.TE(diff.values[1]))
@@ -1933,13 +1959,7 @@ interflex.kernel <- function(data,
                 difference <- c(est.ME(diff.values[2]) - est.ME(diff.values[1]))
             }
 
-            vec.list2 <- gen.sd(diff.fits[[2]], char = char, D.ref = D.ref, to.diff = TRUE)
-            vec.list1 <- gen.sd(diff.fits[[1]], char = char, D.ref = D.ref, to.diff = TRUE)
-            vec1 <- vec.list1$vec
-            vec2 <- vec.list2$vec
-            vec <- vec2 - vec1
-            temp.vcov.matrix <- vec.list1$temp.vcov.matrix
-            difference.sd <- c(sqrt((t(vec) %*% temp.vcov.matrix %*% vec)[1, 1]))
+            difference.sd <- diff.sd(2, 1)
         }
 
         if (length(diff.values) == 3) {
@@ -1957,22 +1977,7 @@ interflex.kernel <- function(data,
                 difference <- c(difference1, difference2, difference3)
             }
 
-            vec.list3 <- gen.sd(diff.fits[[3]], char = char, D.ref = D.ref, to.diff = TRUE)
-            vec.list2 <- gen.sd(diff.fits[[2]], char = char, D.ref = D.ref, to.diff = TRUE)
-            vec.list1 <- gen.sd(diff.fits[[1]], char = char, D.ref = D.ref, to.diff = TRUE)
-            vec1 <- vec.list1$vec
-            vec2 <- vec.list2$vec
-            vec3 <- vec.list3$vec
-            vec21 <- vec2 - vec1
-            vec32 <- vec3 - vec2
-            vec31 <- vec3 - vec1
-            temp.vcov.matrix <- vec.list1$temp.vcov.matrix
-
-            difference.sd <- c(
-                sqrt((t(vec21) %*% temp.vcov.matrix %*% vec21)[1, 1]),
-                sqrt((t(vec32) %*% temp.vcov.matrix %*% vec32)[1, 1]),
-                sqrt((t(vec31) %*% temp.vcov.matrix %*% vec31)[1, 1])
-            )
+            difference.sd <- c(diff.sd(2, 1), diff.sd(3, 2), diff.sd(3, 1))
         }
 
         if (treat.type == "discrete") {
@@ -2553,11 +2558,9 @@ interflex.kernel <- function(data,
                 # Part D (bootstrap): fit the diff.values points once per replicate,
                 # on this replicate's own sample and density (see the main-sample
                 # analogue, diff.fits.main, right after the Part C fit loop). vcov
-                # stays at its TRUE default (unlike the per-X.eval coef.grid.boot
-                # fits above): gen.kernel.difference()'s difference.sd computation
-                # is unchanged (spec.md Part D item 3) and needs a real model.vcov
-                # to do its delta-method matrix algebra, exactly as the pre-fix
-                # code's per-call wls() refit always did.
+                # stays at its TRUE default, so a replicate whose variance cannot
+                # be estimated is dropped. The replicate's own standard error is
+                # not computed: the bootstrap does not use it.
                 diff.fits.boot <- NULL
                 if (!is.null(diff.values)) {
                     diff.fits.boot <- lapply(diff.values, function(v) wls(x = v, data = data.boot, bw = bw, weights = w.touse, Xdensity = Xdensity.boot))

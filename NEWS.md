@@ -38,6 +38,8 @@
 
 19. `estimator = "lasso"` with `gate = TRUE` no longer stops when the treatment column is named `D`.
 
+20. Fixed the delta-method standard errors of `diff.estimate` in the kernel estimator (`vartype = "delta"`, the default). They were far too small, for linear outcomes close to zero, so differences between moderator values were nearly always reported as significant. They now account for the two local fits being compared and the observations they share, and are close to the bootstrap. The estimated differences, the effect curve and `vartype = "bootstrap"` are unchanged. Thanks to @tomo3141592653 (#39).
+
 # interflex 1.4.1
 
 CRAN v1.4.1, released 2026-09-20.
