@@ -657,7 +657,10 @@ interflex.kernel <- function(data,
         }
 
         if (vcov) {
-            model.vcov <- tryCatch(vcov(iv.reg, type = "H2"), error = function(e) NULL)
+            ## vcov() for ivreg models has no robust option, so the robust variance is
+            ## built from the influence used for the differences and the average effect
+            psi <- .kernel_influence(iv.reg, which(R))$psi
+            model.vcov <- if (!is.null(psi)) crossprod(psi)
             if (!.kernel_vcov_usable(model.vcov, names(coefs))) {
                 return(make.status.result("variance not estimable"))
             }

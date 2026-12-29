@@ -1,5 +1,5 @@
 ## Kernel estimator: delta-method standard errors with a nonlinear outcome model,
-## and instruments combined with fixed effects.
+## instruments with and without fixed effects.
 
 quiet <- function(expr) {
     utils::capture.output(out <- suppressMessages(suppressWarnings(expr)))
@@ -110,4 +110,17 @@ test_that("instruments with fixed effects work with the bootstrap, cross-validat
     d$x <- rnorm(50)[d$firm]
     absorbed <- fit_kernel(d, Y = "yc", D = "dc", IV = "w", FE = "firm")
     expect_true(all(is.finite(absorbed$est.kernel[[1]][, "sd"])))
+})
+
+test_that("the curve's SEs with instruments are the robust ones", {
+    d <- make_iv()
+    set.seed(4)
+    d$yh <- d$dc + d$x + rnorm(nrow(d)) * abs(d$w) * 2
+    ## with a huge bandwidth every local fit is one global regression
+    out <- fit_kernel(d, Y = "yh", D = "dc", IV = "w", X.eval = d$x[1:5], bw = 1e4)$est.kernel[[1]]
+    d$dx <- d$x - out[1, "X"]
+    m <- AER::ivreg(yh ~ dx * dc | dx * w, data = d)
+    expect_equal(as.numeric(out[1, 2]), as.numeric(coef(m)["dc"]), tolerance = 1e-5)
+    robust <- sqrt(sandwich::vcovHC(m, type = "HC1")["dc", "dc"])
+    expect_equal(as.numeric(out[1, "sd"]), robust, tolerance = 1e-3)
 })

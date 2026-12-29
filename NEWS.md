@@ -44,6 +44,8 @@
 
 22. The kernel estimator now works when `IV` and `FE` are used together, which stopped with "object 'excluded.iv' not found". As in the kernel without fixed effects, the local regression includes the moderator, and the instruments are interacted with it.
 
+23. With `IV` and no `FE`, the kernel estimator's standard errors and intervals for the effect curve and predicted outcomes (`vartype = "delta"`) now use the robust variance, as the differences and the average effect already did. They used a variance that treats the kernel weights as error variances and assumes equal error variance, and were usually too small. Estimates are unchanged.
+
 # interflex 1.4.1
 
 CRAN v1.4.1, released 2026-09-20.
