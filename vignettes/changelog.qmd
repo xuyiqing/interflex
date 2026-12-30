@@ -50,6 +50,10 @@
 
 23. With clustered standard errors, the binning estimator's Wald test with fixed effects and the bootstrap for the linear estimator's group effects (`gate = TRUE`) now use the clusters too.
 
+24. The kernel estimator's standard errors of the differences and of the average effect are no longer NA when a fixed effect has a level with a single observation (`vartype = "delta"`).
+
+25. A treatment stored as text or as a factor no longer stops `interflex()` in samples of about 1,000 observations or more.
+
 ## interflex 1.4.1
 
 [CRAN v1.4.1, released 2026-09-20.]{.text-muted}

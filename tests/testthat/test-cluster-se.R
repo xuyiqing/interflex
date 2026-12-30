@@ -114,6 +114,19 @@ test_that("copies of the data add no information when clustered on the original 
     }
 })
 
+test_that("the kernel reports SEs when a fixed effect has a single observation", {
+    skip_on_cran()
+    d <- make_clustered()
+    d$fe <- c(1:3, rep(4:20, length.out = nrow(d) - 3))
+    for (cl in list(NULL, "g")) {
+        ker <- run("kernel", d, D = "Di", FE = "fe", cl = cl, bw = 1e5)
+        lin <- run("linear", d, D = "Di", FE = "fe", cl = cl)
+        expect_equal(curve_sd(ker), curve_sd(lin), tolerance = 0.02)
+        expect_equal(diff_sd(ker), diff_sd(lin), tolerance = 0.03)
+        expect_equal(avg_sd(ker), avg_sd(lin), tolerance = 0.03)
+    }
+})
+
 test_that("clustering that cannot be done is reported", {
     d <- make_clustered()
     d$one <- 1
@@ -125,4 +138,10 @@ test_that("clustering that cannot be done is reported", {
         ))),
         "does not support vcov.type"
     )
+})
+
+test_that("a treatment stored as text works in larger samples", {
+    d <- make_clustered(groups = 100, size = 15)
+    d$text <- ifelse(d$D == 1, "yes", "no")
+    expect_equal(curve_sd(run("linear", d, D = "text", base = "no")), curve_sd(run("linear", d)))
 })

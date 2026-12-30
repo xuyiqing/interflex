@@ -495,7 +495,7 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             q99 <- as.numeric(quantile(x_vals, 0.99, na.rm = TRUE))
             .tail_has_variation <- function(d_sub) {
                 if (length(d_sub) < 10) return(FALSE)
-                if (is.numeric(d_sub) && length(unique(d_sub)) <= 5) {
+                if (!is.numeric(d_sub) || length(unique(d_sub)) <= 5) {
                     # binary/discrete D: need at least 2 distinct values
                     return(length(unique(d_sub)) >= 2)
                 }

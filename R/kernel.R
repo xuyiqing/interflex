@@ -3516,6 +3516,9 @@ MIN_USABLE_POINTS <- 3L
 ## regressions without fixed effects, HC1 for the others. Returns NULL when the
 ## model does not provide what is needed.
 .kernel_influence <- function(fit, rows) {
+    if (inherits(fit, "fixest")) {
+        rows <- rows[fixest::obs(fit)] # feols() drops fixed-effect singletons
+    }
     psi <- tryCatch({
         ef <- as.matrix(sandwich::estfun(fit))
         ef %*% as.matrix(sandwich::bread(fit)) / nrow(ef)
