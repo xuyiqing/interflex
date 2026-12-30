@@ -110,7 +110,8 @@ test_that("copies of the data add no information when clustered on the original 
             set.seed(1)
             run("linear", data, X = "g3", D = treat, X.eval = 1:3, gate = TRUE, cl = "row", nboots = 200)$g.est[[1]]$sd
         }
-        expect_equal(gate_sd(copies), gate_sd(d), tolerance = 0.25, info = treat)
+        ratio <- gate_sd(copies) / gate_sd(d)
+        expect_true(all(ratio > 0.75 & ratio < 1.33), info = paste(treat, paste(round(ratio, 2), collapse = " ")))
     }
 })
 
