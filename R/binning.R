@@ -3235,7 +3235,7 @@ interflex.binning <- function(data,
 			}
 
       		formula1.wald <- paste0(formula1.wald, "|",paste0(FE, collapse = "+"))
-      		if (vartype=="cluster") {
+      		if (vcov.type=="cluster") {
         		formula1.wald <- paste0(formula1.wald, "| 0 |",paste0(cl,collapse = "+"))
       		}
 
@@ -3245,9 +3245,9 @@ interflex.binning <- function(data,
 				mod.un <- felm(formula1.wald,data=data.wald,weights=w.wald)
 			)
 
-			if(vartype=="homoscedastic") {
+			if(vcov.type=="homoscedastic") {
         		p.wald <- lfe::waldtest(mod.un, constraints, type = "default")[1]
-     		}else if (vartype=="robust") {
+     		}else if (vcov.type=="robust") {
         		p.wald <- lfe::waldtest(mod.un, constraints, type = "robust")[1]
       		}else {
         		p.wald <- lfe::waldtest(mod.un, constraints)[1] # clustered
@@ -3285,7 +3285,7 @@ interflex.binning <- function(data,
 			}
 			
 			formula1.wald <- paste0(formula1.wald, "|",paste0(FE, collapse = "+"))
-      		if (vartype=="cluster") {
+      		if (vcov.type=="cluster") {
         		formula1.wald <- paste0(formula1.wald, "| 0 |",paste0(cl,collapse = "+"))
       		}
 
@@ -3297,9 +3297,9 @@ interflex.binning <- function(data,
 				mod.un <- felm(formula1.wald,data=data.wald,weights=w.wald)
 			)
 
-			if(vartype=="homoscedastic") {
+			if(vcov.type=="homoscedastic") {
         		p.wald <- lfe::waldtest(mod.un, constraints, type = "default")[1]
-     		}else if (vartype=="robust") {
+     		}else if (vcov.type=="robust") {
         		p.wald <- lfe::waldtest(mod.un, constraints, type = "robust")[1]
       		}else {
         		p.wald <- lfe::waldtest(mod.un, constraints)[1] # clustered
@@ -3318,9 +3318,9 @@ interflex.binning <- function(data,
 					
 					constraints.sub <- as.formula(paste0("~",paste0(constrain.terms.sub, collapse = "|")))
 					
-					if(vartype=="homoscedastic") {
+					if(vcov.type=="homoscedastic") {
         				p.wald.sub <- lfe::waldtest(mod.un, constraints.sub, type = "default")[1]
-     				}else if (vartype=="robust") {
+     				}else if (vcov.type=="robust") {
         				p.wald.sub <- lfe::waldtest(mod.un, constraints.sub, type = "robust")[1]
       				}else {
         				p.wald.sub <- lfe::waldtest(mod.un, constraints.sub)[1] # clustered

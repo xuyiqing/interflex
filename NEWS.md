@@ -48,6 +48,18 @@
 
 24. With `FE` and no `IV`, the kernel estimator's confidence intervals (`vartype = "delta"`) now use the residual degrees of freedom. They used the number of estimated coefficients, so the intervals were too wide, mostly with few groups. Estimates and standard errors are unchanged.
 
+25. Clusters are no longer ignored silently in the linear, binning and kernel estimators. `cl` without `vcov.type` now gives clustered standard errors; before, it had no effect with `vartype = "delta"` or `"simu"`. Calls that pass only `cl` therefore report different, usually larger, standard errors. An explicit `vcov.type` is still followed, so `vcov.type = "robust"` gives the earlier results. Estimates, `vartype = "bootstrap"` curves and calls without `cl` are unchanged. Thanks to @tomo3141592653 (#42).
+
+26. With `vartype = "delta"`, the kernel estimator now clusters its standard errors (curve, predicted values, differences and average effect) when `vcov.type = "cluster"`; it ignored the option. It warns that `"homoscedastic"` and `"pcse"` are not supported and that its standard errors are then robust.
+
+27. With clustered standard errors, the binning estimator's Wald test with fixed effects and the bootstrap for the linear estimator's group effects (`gate = TRUE`) now use the clusters too.
+
+28. The kernel estimator's standard errors of the differences and of the average effect are no longer NA when a fixed effect has a level with a single observation (`vartype = "delta"`).
+
+29. A treatment stored as text or as a factor no longer stops `interflex()` in samples of about 1,000 observations or more.
+
+30. The binning estimator's Wald test with fixed effects now follows `vcov.type`. It used the classical variance whatever the option said, so its p-values change with the default robust standard errors, also in calls without `cl`. Estimates and standard errors do not change.
+
 # interflex 1.4.1
 
 CRAN v1.4.1, released 2026-09-20.

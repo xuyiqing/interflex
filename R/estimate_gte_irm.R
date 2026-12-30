@@ -380,6 +380,8 @@ estimateGTE <- function(
 #' @param signal Character, the type of statistical signal: "outcome", "ipw", or "aipw".
 #' @param B Integer, the number of bootstrap replications.
 #' @param alpha Numeric, the significance level for confidence intervals (e.g., 0.05 for 95% CIs).
+#' @param cl Character string, optional name of a clustering variable in `data`. When given,
+#'   the bootstrap resamples whole clusters.
 #' @param ... Additional arguments passed down to `estimateGTE`.
 #'
 #' @return A list containing the final results data.frame with point estimates and CIs,
@@ -400,6 +402,7 @@ bootstrapGTE <- function(
   spline_degree        = 2,
   lambda_seq           = NULL,
   weights              = NULL,
+  cl                   = NULL,
   CI = TRUE,
   cores = 8,
   parallel_ready = FALSE,
@@ -439,6 +442,9 @@ bootstrapGTE <- function(
   K    <- length(X_group)
   XZ0  <- fit_full$XZ_design
 
+  ## with clusters, the bootstrap resamples whole clusters
+  blocks <- if (!is.null(cl)) split(seq_len(n), data[[cl]])
+
   if(isTRUE(CI)){
     if(verbose) message("2) Bootstrapping...")
     pcfg <- .parallel_config(B, cores)
@@ -458,7 +464,11 @@ bootstrapGTE <- function(
         .packages = c("glmnet","splines"),
         .options.future = list(seed = TRUE)
       ) %op% {
-        ids    <- sample(idx, n, replace=TRUE)
+        ids <- if (is.null(blocks)) {
+          sample(idx, n, replace=TRUE)
+        } else {
+          unlist(blocks[sample(length(blocks), replace = TRUE)], use.names = FALSE)
+        }
         dat_b  <- data[ids,   , drop=FALSE]
         XZ_b   <- XZ0[ ids,   , drop=FALSE]
 

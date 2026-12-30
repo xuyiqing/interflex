@@ -51,14 +51,14 @@ interflex(estimator, data, Y, D, X, treat.type = NULL,
   \item{X.eval}{a numeric vector of manually selected evaluation points for \bold{X} (used by some estimators such as \bold{estimator}="linear" or "kernel").}
   \item{method}{a string specifying the outcome model: one of "linear", "probit", "logit", "poisson", or "nbinom".}
   \item{vartype}{a string controlling uncertainty estimation for \bold{estimator} = "linear" or "binning": one of "delta", "simu", or "bootstrap".}
-  \item{vcov.type}{a string controlling the variance-covariance estimator for linear models: one of "homoscedastic", "robust", "cluster", or "pcse" (panel-corrected SEs; only for linear models).}
+  \item{vcov.type}{a string controlling the variance-covariance estimator for linear models: one of "homoscedastic", "robust", "cluster", or "pcse" (panel-corrected SEs; only for linear models). If it is not given, it is "cluster" when \bold{cl} is given and "robust" otherwise. An explicit value is always followed, so \bold{vcov.type} = "robust" ignores \bold{cl}. The kernel estimator supports "robust" and "cluster". It does not affect \bold{vartype} = "bootstrap", which resamples clusters whenever \bold{cl} is given.}
   \item{time}{a string specifying the time variable name for \bold{vcov.type} = "pcse".}
   \item{pairwise}{a logical flag for \bold{vcov.type} = "pcse" controlling the pairwise option.}
   \item{nboots}{an integer specifying the number of bootstrap runs (when bootstrap-based inference is used).}
   \item{nsimu}{an integer specifying the number of simulation draws (when simulation-based inference is used).}
   \item{parallel}{a logical flag indicating whether to use parallel computing in bootstrap and/or cross-validation routines (when supported by the chosen estimator).}
   \item{cores}{an integer indicating the number of cores to be used when \bold{parallel} = TRUE.}
-  \item{cl}{a string specifying the clustering/unit variable name for \bold{vcov.type} = "cluster" or \bold{vcov.type} = "pcse". It is also used to block some resampling routines when applicable.}
+  \item{cl}{a string, name of the clustering variable. For \bold{estimator} = "linear", "binning" or "kernel", giving \bold{cl} clusters the standard errors, unless \bold{vcov.type} asks for another type; with \bold{vartype} = "bootstrap", whole clusters are resampled. It is also the unit variable for \bold{vcov.type} = "pcse".}
   \item{Z.ref}{a vector specifying the reference values of covariates when estimating marginal effects/predicted values in GLM-type models. Must have the same length and order as the original \bold{Z}. For factor covariates, provide a level name; for numeric covariates, provide a numeric value. By default, numeric covariates are set to their sample mean (factor covariates are handled internally via contrast coding).}
   \item{D.ref}{a numeric vector specifying reference values of \bold{D} when \bold{treat.type} = "continuous" (used for labeling/plotting). If not specified, it defaults to the median of \bold{D}.}
   \item{nbins}{an integer determining the number of bins when discretizing the moderator for \bold{estimator} = "binning" (and also used in \bold{estimator}="raw" for some plots). When quantile cutpoints are not unique, the effective number of bins may be reduced automatically.}
