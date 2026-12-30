@@ -40,17 +40,25 @@
 
 20. Fixed the delta-method standard errors of `diff.estimate` in the kernel estimator (`vartype = "delta"`, the default). They were far too small, for linear outcomes close to zero, so differences between moderator values were nearly always reported as significant. They now account for the two local fits being compared and the observations they share, and are close to the bootstrap. The estimated differences, the effect curve and `vartype = "bootstrap"` are unchanged. Thanks to @tomo3141592653 (#39).
 
-21. Clusters are no longer ignored silently in the linear, binning and kernel estimators. `cl` without `vcov.type` now gives clustered standard errors; before, it had no effect with `vartype = "delta"` or `"simu"`. Calls that pass only `cl` therefore report different, usually larger, standard errors. An explicit `vcov.type` is still followed, so `vcov.type = "robust"` gives the earlier results. Estimates, `vartype = "bootstrap"` curves and calls without `cl` are unchanged. Thanks to @tomo3141592653 (#42).
+21. The kernel estimator with `vartype = "delta"` now reports standard errors for a continuous treatment with `logit`, `probit`, `poisson` and `nbinom` outcomes; the effect curve, the differences and the predicted outcomes had NA. With a binary or multi-arm treatment, only the predicted outcomes had NA. Estimates and `vartype = "bootstrap"` are unchanged.
 
-22. With `vartype = "delta"`, the kernel estimator now clusters its standard errors (curve, predicted values, differences and average effect) when `vcov.type = "cluster"`; it ignored the option. It warns that `"homoscedastic"` and `"pcse"` are not supported and that its standard errors are then robust.
+22. The kernel estimator now works when `IV` and `FE` are used together, which stopped with "object 'excluded.iv' not found". As in the kernel without fixed effects, the local regression includes the moderator, and the instruments are interacted with it.
 
-23. With clustered standard errors, the binning estimator's Wald test with fixed effects and the bootstrap for the linear estimator's group effects (`gate = TRUE`) now use the clusters too.
+23. With `IV` and no `FE`, the kernel estimator's standard errors and intervals for the effect curve and predicted outcomes (`vartype = "delta"`) now use the robust variance, as the differences and the average effect already did. They used a variance that treats the kernel weights as error variances and assumes equal error variance, and were usually too small. Estimates are unchanged.
 
-24. The kernel estimator's standard errors of the differences and of the average effect are no longer NA when a fixed effect has a level with a single observation (`vartype = "delta"`).
+24. With `FE` and no `IV`, the kernel estimator's confidence intervals (`vartype = "delta"`) now use the residual degrees of freedom. They used the number of estimated coefficients, so the intervals were too wide, mostly with few groups. Estimates and standard errors are unchanged.
 
-25. A treatment stored as text or as a factor no longer stops `interflex()` in samples of about 1,000 observations or more.
+25. Clusters are no longer ignored silently in the linear, binning and kernel estimators. `cl` without `vcov.type` now gives clustered standard errors; before, it had no effect with `vartype = "delta"` or `"simu"`. Calls that pass only `cl` therefore report different, usually larger, standard errors. An explicit `vcov.type` is still followed, so `vcov.type = "robust"` gives the earlier results. Estimates, `vartype = "bootstrap"` curves and calls without `cl` are unchanged. Thanks to @tomo3141592653 (#42).
 
-26. The binning estimator's Wald test with fixed effects now follows `vcov.type`. It used the classical variance whatever the option said, so its p-values change with the default robust standard errors, also in calls without `cl`. Estimates and standard errors do not change.
+26. With `vartype = "delta"`, the kernel estimator now clusters its standard errors (curve, predicted values, differences and average effect) when `vcov.type = "cluster"`; it ignored the option. It warns that `"homoscedastic"` and `"pcse"` are not supported and that its standard errors are then robust.
+
+27. With clustered standard errors, the binning estimator's Wald test with fixed effects and the bootstrap for the linear estimator's group effects (`gate = TRUE`) now use the clusters too.
+
+28. The kernel estimator's standard errors of the differences and of the average effect are no longer NA when a fixed effect has a level with a single observation (`vartype = "delta"`).
+
+29. A treatment stored as text or as a factor no longer stops `interflex()` in samples of about 1,000 observations or more.
+
+30. The binning estimator's Wald test with fixed effects now follows `vcov.type`. It used the classical variance whatever the option said, so its p-values change with the default robust standard errors, also in calls without `cl`. Estimates and standard errors do not change.
 
 # interflex 1.4.1
 

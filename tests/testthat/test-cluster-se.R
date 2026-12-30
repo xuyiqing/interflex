@@ -20,6 +20,7 @@ make_clustered <- function(seed = 3, groups = 40, size = 10) {
     shock <- rnorm(groups)[g]
     d$y <- shock + d$z + rnorm(n)
     d$yb <- rbinom(n, 1, plogis(shock))
+    d$W2 <- d$Dc + rnorm(n)
     d
 }
 
@@ -63,7 +64,9 @@ test_that("with a very wide bandwidth the kernel has the linear estimator's clus
         list(D = "D", Y = "yb", method = "logit"),
         list(D = "Di", FE = "g"),
         list(D = "Dc", FE = "yr"),
-        list(D = "Di", IV = "W")
+        list(D = "Di", IV = "W"),
+        list(D = "Di", IV = "W", FE = "yr"),
+        list(D = "Dc", IV = "W2", FE = "g", Z = "z")
     )
     for (k in cases) {
         info <- paste(names(k), k, collapse = " ")
