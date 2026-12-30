@@ -10,6 +10,14 @@ This release corrects errors in reported results:
 
 * standard errors of the average effect, for nonlinear outcome models and for
   the kernel estimator;
+* delta-method standard errors of the kernel estimator's differences between
+  moderator values, which were far too small, and its standard errors and
+  intervals with instruments or fixed effects;
+* clustered standard errors: a cluster variable given without `vcov.type` was
+  ignored, and the kernel estimator never clustered its delta-method standard
+  errors;
+* the binning estimator's Wald test with fixed effects, which ignored
+  `vcov.type`;
 * uniform confidence bands based on few bootstrap draws;
 * group effects and the effect curve of the causal forest estimator;
 * group effects of the double machine learning and linear estimators;
@@ -17,27 +25,32 @@ This release corrects errors in reported results:
 
 It also fixes several calls that stopped with an error, and updates the
 citation to a book that has now been published. See the "interflex 1.4.2"
-section of NEWS.md for the full list. No exported function's arguments or
-return structure changed.
+section of NEWS.md for the full list. No exported function gained or lost an
+argument. When `cl` is given without `vcov.type`, `interflex()` now reports
+clustered standard errors.
 
 ## Test environments
 
-* local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-26)
-* win-builder: Windows, R-devel (2026-12-25 r91158) (checked 2026-12-26)
+* Ubuntu 24.04.5 LTS, x86_64-pc-linux-gnu, R 4.6.2 (checked 2026-12-30)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes, in both environments
+`R CMD check --as-cran --no-manual`: 0 errors | 0 warnings | 1 note
 
-The package's full test suite (140 tests; all but a few smoke tests are
-skipped on CRAN with `skip_on_cran()`) also passes locally against the
-built tarball: 0 failures, 0 errors.
+The NOTE is from "checking CRAN incoming feasibility":
 
-The mlr3extralearners Suggests item appeared only as informational text
-under "checking CRAN incoming feasibility", not as a NOTE, in the local
---as-cran run; the "Notes for the reviewer" paragraph about it below is
-kept as-is, since it may still surface as a NOTE on CRAN's own submission
-infrastructure.
+* 'mlr3extralearners' in Suggests is not in a mainstream repository (see
+  "Notes for the reviewer").
+* The network of the test machine blocks doi.org, www.cambridge.org,
+  www.mattblackwell.org and mlr-org.r-universe.dev, so the links and DOIs on
+  these sites, and the additional repository, could not be checked there.
+
+'mlr3extralearners' was not installed for this check.
+
+The package's full test suite (158 tests; all but a few smoke tests are
+skipped on CRAN with `skip_on_cran()`) also passes on the same machine:
+0 failures, 0 errors, 0 warnings. Three tests were skipped: two need
+'mlr3extralearners' and one needs an optional data file.
 
 ## Reverse dependencies
 
