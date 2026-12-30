@@ -50,6 +50,8 @@
 
 25. A treatment stored as text or as a factor no longer stops `interflex()` in samples of about 1,000 observations or more.
 
+26. The binning estimator's Wald test with fixed effects now follows `vcov.type`. It used the classical variance whatever the option said, so its p-values change with the default robust standard errors, also in calls without `cl`. Estimates and standard errors do not change.
+
 # interflex 1.4.1
 
 CRAN v1.4.1, released 2026-09-20.

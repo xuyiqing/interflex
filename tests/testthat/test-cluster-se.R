@@ -146,3 +146,24 @@ test_that("a treatment stored as text works in larger samples", {
     d$text <- ifelse(d$D == 1, "yes", "no")
     expect_equal(curve_sd(run("linear", d, D = "text", base = "no")), curve_sd(run("linear", d)))
 })
+
+test_that("the binning Wald test with fixed effects follows vcov.type", {
+    skip_on_cran()
+    set.seed(1)
+    n <- 500
+    d <- data.frame(x = rnorm(n), D = rbinom(n, 1, 0.5), one = rep(1:2, n / 2))
+    d$y <- rnorm(n) * exp(0.7 * abs(d$x)) + 0.4 * d$D * d$x^2
+    d$arm <- sample(0:2, n, replace = TRUE)
+    p_values <- function(treat, type, ...) {
+        tests <- run("binning", d, D = treat, vcov.type = type, ...)$tests
+        as.numeric(c(tests$p.wald, vapply(tests$sub.test, function(s) s$p.wald, character(1))))
+    }
+    ## a two-level fixed effect is the same model as the matching covariate
+    for (treat in c("D", "arm")) {
+        for (type in c("homoscedastic", "robust")) {
+            expect_equal(p_values(treat, type, FE = "one") + 1, p_values(treat, type, Z = "one") + 1,
+                tolerance = 0.01, info = paste(treat, type))
+        }
+        expect_gt(max(abs(p_values(treat, "robust", FE = "one") - p_values(treat, "homoscedastic", FE = "one"))), 0.02)
+    }
+})
