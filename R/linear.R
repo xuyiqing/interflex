@@ -2197,6 +2197,7 @@ interflex.linear <- function(data,
     # GATE estimation
     if (isTRUE(gate)) {
         gate.list <- list()
+        gate.cl <- if (vcov.type == "cluster" || vartype == "bootstrap") cl
 
         if (treat.type == "discrete") {
             # Binary treatment: use bootstrapGTE with linear nuisance
@@ -2217,6 +2218,7 @@ interflex.linear <- function(data,
                     outcome_model_type = "linear",
                     ps_model_type = "linear",
                     weights = weights,
+                    cl = gate.cl,
                     B = nboots,
                     alpha = 0.05,
                     CI = CI,
@@ -2243,6 +2245,7 @@ interflex.linear <- function(data,
                 outcome_model_type = "linear",
                 treatment_model_type = "linear",
                 weights = weights,
+                cl = gate.cl,
                 B = nboots,
                 alpha = 0.05,
                 CI = CI,

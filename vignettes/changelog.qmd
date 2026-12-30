@@ -48,6 +48,8 @@
 
 22. With `vartype = "delta"`, the kernel estimator now clusters its standard errors (curve, predicted values, differences and average effect) when `vcov.type = "cluster"`; it ignored the option. It warns that `"homoscedastic"` and `"pcse"` are not supported and that its standard errors are then robust.
 
+23. With clustered standard errors, the binning estimator's Wald test with fixed effects and the bootstrap for the linear estimator's group effects (`gate = TRUE`) now use the clusters too.
+
 ## interflex 1.4.1
 
 [CRAN v1.4.1, released 2026-09-20.]{.text-muted}

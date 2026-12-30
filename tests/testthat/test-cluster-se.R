@@ -89,6 +89,31 @@ test_that("the kernel's clustered delta SEs agree with the block bootstrap", {
     }
 })
 
+test_that("copies of the data add no information when clustered on the original row", {
+    skip_on_cran()
+    d <- make_clustered(groups = 300, size = 1)
+    d$row <- seq_len(nrow(d))
+    d$fe <- rep(1:5, length.out = nrow(d))
+    copies <- d[rep(d$row, 5), ]
+
+    ## Wald test of the binning estimator with fixed effects
+    d$y <- d$y + 0.1 * d$D * d$x^2
+    copies$y <- d$y[copies$row]
+    wald <- function(data) as.numeric(run("binning", data, FE = "fe", cl = "row")$tests$p.wald)
+    expect_lt(abs(qnorm(wald(copies)) - qnorm(wald(d))), 0.3)
+
+    ## group effects of the linear estimator
+    d$g3 <- rep(1:3, each = 100)
+    copies$g3 <- d$g3[copies$row]
+    for (treat in c("D", "Dc")) {
+        gate_sd <- function(data) {
+            set.seed(1)
+            run("linear", data, X = "g3", D = treat, X.eval = 1:3, gate = TRUE, cl = "row", nboots = 200)$g.est[[1]]$sd
+        }
+        expect_equal(gate_sd(copies), gate_sd(d), tolerance = 0.25, info = treat)
+    }
+})
+
 test_that("clustering that cannot be done is reported", {
     d <- make_clustered()
     d$one <- 1

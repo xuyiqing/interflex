@@ -278,6 +278,8 @@ estimateGATE_PLR <- function(
 #' @param FE Character vector, optional names of fixed effect variables.
 #' @param B Integer, the number of bootstrap replications.
 #' @param alpha Numeric, the significance level for confidence intervals (e.g., 0.05 for 95% CIs).
+#' @param cl Character string, optional name of a clustering variable in `data`. When given,
+#'   the bootstrap resamples whole clusters.
 #' @param ... Additional arguments passed down to `estimateGATE_PLR`.
 #'
 #' @return A list containing the final results data.frame with point estimates and CIs,
@@ -297,6 +299,7 @@ bootstrapGATE_PLR <- function(
   spline_degree        = 2,
   lambda_seq           = NULL,
   weights              = NULL,
+  cl                   = NULL,
   CI = TRUE,
   cores = 8,
   parallel_ready = FALSE,
@@ -332,6 +335,9 @@ bootstrapGATE_PLR <- function(
   XZ0         <- full$XZ_design
   lambda_used <- full$lambda_used    # list(outcome=..., treatment=...)
 
+  ## with clusters, the bootstrap resamples whole clusters
+  blocks <- if (!is.null(cl)) split(seq_len(n), data[[cl]])
+
   if(isTRUE(CI)){
     # 2) Parallel bootstrap ----------------------------------------------------
     if (verbose) message("BootstrapGATE_PLR: launching cluster...")
@@ -352,7 +358,11 @@ bootstrapGATE_PLR <- function(
         .packages = c("glmnet","splines"),
         .options.future = list(seed = TRUE)
       ) %op% {
-        idx <- sample(n, n, replace = TRUE)
+        idx <- if (is.null(blocks)) {
+          sample(n, n, replace = TRUE)
+        } else {
+          unlist(blocks[sample(length(blocks), replace = TRUE)], use.names = FALSE)
+        }
         db  <- data[idx, , drop = FALSE]
         XZb <- XZ0[idx, , drop = FALSE]
 

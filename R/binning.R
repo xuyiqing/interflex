@@ -3235,7 +3235,7 @@ interflex.binning <- function(data,
 			}
 
       		formula1.wald <- paste0(formula1.wald, "|",paste0(FE, collapse = "+"))
-      		if (vartype=="cluster") {
+      		if (vcov.type=="cluster") {
         		formula1.wald <- paste0(formula1.wald, "| 0 |",paste0(cl,collapse = "+"))
       		}
 
@@ -3285,7 +3285,7 @@ interflex.binning <- function(data,
 			}
 			
 			formula1.wald <- paste0(formula1.wald, "|",paste0(FE, collapse = "+"))
-      		if (vartype=="cluster") {
+      		if (vcov.type=="cluster") {
         		formula1.wald <- paste0(formula1.wald, "| 0 |",paste0(cl,collapse = "+"))
       		}
 
