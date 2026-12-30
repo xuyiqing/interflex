@@ -340,34 +340,52 @@ interflex.kernel <- function(data,
 
     wls.iv.fe <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
         data.touse <- data
-        xx <- data.touse[, "delta.x"] <- data.touse[, X] - x
-        use.variable <- c(Y)
-        n.coef <- 1
+        data.touse[, "delta.x"] <- data.touse[, X] - x
 
-        # construct endogenous variables
+        ## regressors that are their own instruments, as in wls.iv
+        exogenous.var <- "delta.x"
+        if (!is.null(Z)) {
+            exogenous.var <- c(exogenous.var, Z)
+            if (full.moderate) {
+                for (a in Z) {
+                    data.touse[, paste0(a, ".delta.x")] <- data.touse[, a] * data.touse[, "delta.x"]
+                    exogenous.var <- c(exogenous.var, paste0(a, ".delta.x"))
+                }
+            }
+        }
+
         endogenous.var <- c()
         if (treat.type == "discrete") {
             for (char in other.treat) {
                 data.touse[, paste0("D.delta.x", ".", char)] <- data.touse[, paste0("D", ".", char)] * data.touse[, "delta.x"]
-                use.variable <- c(use.variable, c(paste0("D", ".", char), paste0("D.delta.x", ".", char)))
-                endogenous.var <- c(endogenous.var, c(paste0("D", ".", char), paste0("D.delta.x", ".", char)))
-                n.coef <- n.coef + 2
+                endogenous.var <- c(endogenous.var, paste0("D", ".", char), paste0("D.delta.x", ".", char))
             }
         }
         if (treat.type == "continuous") {
             data.touse[, "D.delta.x"] <- data.touse[, D] * data.touse[, "delta.x"]
-            use.variable <- c(use.variable, c(D, "D.delta.x"))
-            endogenous.var <- c(endogenous.var, c(D, "D.delta.x"))
-            n.coef <- n.coef + 2
+            endogenous.var <- c(endogenous.var, D, "D.delta.x")
         }
 
-        result.names <- c("x0", "(Intercept)", endogenous.var, Z)
+        excluded.iv <- c()
+        for (sub.iv in IV) {
+            data.touse[, paste0("delta.x.", sub.iv)] <- data.touse[, sub.iv] * data.touse[, "delta.x"]
+            excluded.iv <- c(excluded.iv, sub.iv, paste0("delta.x.", sub.iv))
+        }
+
+        expected.reg <- c(exogenous.var, endogenous.var)
+        result.names <- c("x0", "(Intercept)", expected.reg)
         make.status.result <- function(status, aliased = character(0)) {
             list(
                 result = stats::setNames(rep(NA_real_, length(result.names)), result.names),
                 model.vcov = NULL, model.df = NULL, data.touse = NULL,
                 status = status, aliased = aliased
             )
+        }
+        ## fixest reports the instrumented regressors as "fit_<name>"
+        drop.fit <- function(nm) {
+            instrumented <- nm %in% paste0("fit_", endogenous.var)
+            nm[instrumented] <- substring(nm[instrumented], 5)
+            nm
         }
 
         # construct weight
@@ -381,27 +399,57 @@ interflex.kernel <- function(data,
             return(make.status.result("no usable kernel weights"))
         }
 
-        formula <- paste0(use.variable[1], "~", paste0(Z, collapse = "+"), "|", paste0(FE, collapse = "+"), "|", paste0(endogenous.var, collapse = "+"), "~", paste0(excluded.iv, collapse = "+"))
-        fe_res <- feols(fml = as.formula(formula), data = data.touse[R, ], weights = k[R], vcov = "hetero")
+        formula <- paste0(
+            Y, "~", paste0(exogenous.var, collapse = "+"), "|", paste0(FE, collapse = "+"), "|",
+            paste0(endogenous.var, collapse = "+"), "~", paste0(excluded.iv, collapse = "+")
+        )
+        fe_res <- tryCatch(
+            feols(fml = as.formula(formula), data = data.touse[R, ], weights = k[R], vcov = "hetero", notes = FALSE),
+            error = function(e) "error"
+        )
 
         if (typeof(fe_res) != "list") {
             return(make.status.result("estimation failed"))
         }
-        result <- stats::setNames(c(x, mean(fe_res$sumFE), coef(fe_res)), result.names)
 
+        coefs <- coef(fe_res)
+        names(coefs) <- drop.fit(names(coefs))
+        present.reg <- expected.reg[is.finite(coefs[expected.reg])]
+        aliased.reg <- setdiff(expected.reg, present.reg)
+        ## A moderator absorbed by a fixed effect: see wls.fe.
+        if (identical(aliased.reg, "delta.x") && x.absorbed) {
+            coefs["delta.x"] <- 0
+            aliased.reg <- character(0)
+        }
+        if (length(aliased.reg) > 0) {
+            return(make.status.result("coefficients not identified", aliased = aliased.reg))
+        }
+
+        result <- stats::setNames(c(x, mean(fe_res$sumFE), coefs[expected.reg]), result.names)
+
+        model.vcov <- NULL
         if (vcov) {
-            model.vcov.original <- vcov(fe_res, vcov = "hetero")
-            model.vcov <- cbind(0, rbind(0, model.vcov.original))
-            rownames(model.vcov) <- c("(Intercept)", rownames(model.vcov.original))
-            colnames(model.vcov) <- c("(Intercept)", colnames(model.vcov.original))
-        } else {
-            model.vcov <- NULL
+            model.vcov.original <- tryCatch(vcov(fe_res, vcov = "hetero"), error = function(e) NULL)
+            if (!is.null(model.vcov.original)) {
+                dimnames(model.vcov.original) <- lapply(dimnames(model.vcov.original), drop.fit)
+            }
+            if (!.kernel_vcov_usable(model.vcov.original, present.reg)) {
+                return(make.status.result("variance not estimable"))
+            }
+            all.reg <- c("(Intercept)", expected.reg)
+            model.vcov <- matrix(0, length(all.reg), length(all.reg), dimnames = list(all.reg, all.reg))
+            model.vcov[present.reg, present.reg] <- model.vcov.original[present.reg, present.reg]
+        }
+
+        fit.influence <- if (influence) .kernel_influence(fe_res, which(R))
+        if (!is.null(fit.influence)) {
+            colnames(fit.influence$psi) <- drop.fit(colnames(fit.influence$psi))
         }
 
         return(list(
             result = result, model.vcov = model.vcov,
-            model.df = degrees_freedom(fe_res, type = "k"), data.touse = data.touse,
-            influence = if (influence) .kernel_influence(fe_res, which(R)),
+            model.df = degrees_freedom(fe_res, type = "resid"), data.touse = data.touse,
+            influence = fit.influence,
             status = "ok", aliased = character(0)
         ))
     }
@@ -509,7 +557,7 @@ interflex.kernel <- function(data,
 
         return(list(
             result = result, model.vcov = model.vcov,
-            model.df = degrees_freedom(fe_res, type = "k"), data.touse = data.touse,
+            model.df = degrees_freedom(fe_res, type = "resid"), data.touse = data.touse,
             influence = if (influence) .kernel_influence(fe_res, which(R)),
             status = "ok", aliased = character(0)
         ))
@@ -609,7 +657,10 @@ interflex.kernel <- function(data,
         }
 
         if (vcov) {
-            model.vcov <- tryCatch(vcov(iv.reg, type = "H2"), error = function(e) NULL)
+            ## vcov() for ivreg models has no robust option, so the robust variance is
+            ## built from the influence used for the differences and the average effect
+            psi <- .kernel_influence(iv.reg, which(R))$psi
+            model.vcov <- if (!is.null(psi)) crossprod(psi)
             if (!.kernel_vcov_usable(model.vcov, names(coefs))) {
                 return(make.status.result("variance not estimable"))
             }
@@ -1400,11 +1451,14 @@ interflex.kernel <- function(data,
         }
 
         if (treat.type == "continuous") {
-            link <- coef.grid["(Intercept)"] + x * coef.grid[X] + coef.grid[D] * D.ref + coef.grid["D.delta.x"] * x * D.ref
+            link <- coef.grid["(Intercept)"] + x * coef.grid["delta.x"] + coef.grid[D] * D.ref + coef.grid["D.delta.x"] * x * D.ref
             if (!is.null(Z)) {
                 for (a in Z) {
                     target.Z <- Z.ref[a]
                     link <- link + target.Z * coef.grid[a]
+                    if (full.moderate) {
+                        link <- link + target.Z * coef.grid[paste0(a, ".delta.x")] * x
+                    }
                 }
             }
 
@@ -1519,17 +1573,17 @@ interflex.kernel <- function(data,
             x <- data.touse[which.min(abs(data.touse[[X]] - x_prev)), "delta.x"]
             if (treat.type == "discrete") {
                 if (!base) {
-                    link <- coef.grid["(Intercept)"] + x * coef.grid[X] + 1 * coef.grid[paste0("D.", char)] + x * coef.grid[paste0("D.delta.x.", char)]
+                    link <- coef.grid["(Intercept)"] + x * coef.grid["delta.x"] + 1 * coef.grid[paste0("D.", char)] + x * coef.grid[paste0("D.delta.x.", char)]
                 }
                 if (base) {
-                    link <- coef.grid["(Intercept)"] + x * coef.grid[X]
+                    link <- coef.grid["(Intercept)"] + x * coef.grid["delta.x"]
                 }
                 if (!is.null(Z)) {
                     for (a in Z) {
                         target.Z <- Z.ref[a]
                         link <- link + target.Z * coef.grid[a]
                         if (full.moderate) {
-                            link <- link + target.Z * coef.grid[paste0(a, ".X")] * x
+                            link <- link + target.Z * coef.grid[paste0(a, ".delta.x")] * x
                         }
                     }
                 }
@@ -1570,13 +1624,13 @@ interflex.kernel <- function(data,
             }
 
             if (treat.type == "continuous") {
-                link <- coef.grid["(Intercept)"] + x * coef.grid[X] + coef.grid[D] * D.ref + coef.grid["D.delta.x"] * x * D.ref
+                link <- coef.grid["(Intercept)"] + x * coef.grid["delta.x"] + coef.grid[D] * D.ref + coef.grid["D.delta.x"] * x * D.ref
                 if (!is.null(Z)) {
                     for (a in Z) {
                         target.Z <- Z.ref[a]
                         link <- link + target.Z * coef.grid[a]
                         if (full.moderate) {
-                            link <- link + target.Z * coef.grid[paste0(a, ".X")] * x
+                            link <- link + target.Z * coef.grid[paste0(a, ".delta.x")] * x
                         }
                     }
                 }
@@ -3403,8 +3457,7 @@ interflex.kernel <- function(data,
 
 ## A variance matrix is usable only if it exists, has every needed
 ## coefficient name on both dimensions, and is entirely finite. Shared by the
-## B.4 variance checks in wls.nofe, wls.iv and wls.fe (wls.iv.fe keeps its
-## pre-existing, unchecked vcov construction; see spec.md B.3).
+## variance checks in wls.nofe, wls.iv, wls.fe and wls.iv.fe.
 .kernel_vcov_usable <- function(V, needed) {
     if (is.null(V)) return(FALSE)
     if (!all(needed %in% rownames(V)) || !all(needed %in% colnames(V))) return(FALSE)
