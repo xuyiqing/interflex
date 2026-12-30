@@ -26,6 +26,7 @@ interflex.kernel <- function(data,
                              method = "linear", ## "probit"; "logit"; "poisson"; "nbinom"
                              CI = TRUE,
                              vartype = "bootstrap", ## "delta"; "bootstrap"
+                             vcov.type = "robust", ## "robust"; "cluster"
                              nboots = 200,
                              parallel = FALSE,
                              cores = NULL,
@@ -115,6 +116,11 @@ interflex.kernel <- function(data,
     if (!is.null(cl)) { ## find clusters
         clusters <- unique(data[, cl])
         id.list <- split(1:n, data[, cl])
+    }
+    ## cluster of each observation, when the delta-method standard errors are clustered
+    vcov.cluster <- NULL
+    if (vcov.type == "cluster" && vartype == "delta" && isTRUE(as.logical(CI))) {
+        vcov.cluster <- data[, cl]
     }
 
     # X.eval
@@ -778,18 +784,39 @@ interflex.kernel <- function(data,
     }
 
     wls <- function(x, data, bw, weights, Xdensity, vcov = TRUE, influence = FALSE) {
-        if (use_fe == 1 & is.null(IV)) {
-            return(wls.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
+        fit.fun <- if (use_fe == 1) {
+            if (is.null(IV)) wls.fe else wls.iv.fe
+        } else {
+            if (is.null(IV)) wls.nofe else wls.iv
         }
-        if (use_fe == 0 & is.null(IV)) {
-            return(wls.nofe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
+        clustered <- !is.null(vcov.cluster) && (vcov || influence)
+        out <- fit.fun(
+            x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity,
+            vcov = vcov, influence = influence || clustered
+        )
+        if (clustered && out$status == "ok") {
+            out$influence <- .kernel_cluster_influence(out$influence, vcov.cluster)
+            if (vcov) {
+                if (is.null(out$influence)) {
+                    out$result[] <- NA_real_
+                    return(list(
+                        result = out$result, model.vcov = NULL, model.df = NULL, data.touse = NULL,
+                        status = "variance not estimable", aliased = character(0)
+                    ))
+                }
+                sums <- rowsum(out$influence$psi, vcov.cluster[out$influence$rows])
+                out$model.vcov[] <- 0
+                out$model.vcov[colnames(sums), colnames(sums)] <- crossprod(sums)
+            }
         }
-        if (use_fe == 0 & !is.null(IV)) {
-            return(wls.iv(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
-        }
-        if (use_fe == 1 & !is.null(IV)) {
-            return(wls.iv.fe(x = x, data = data, bw = bw, weights = weights, Xdensity = Xdensity, vcov = vcov, influence = influence))
-        }
+        if (influence) out$influence$fit <- NULL else out$influence <- NULL
+        out
+    }
+
+    ## Standard error of a sum of influences, one value per row of the data
+    influence.sd <- function(total) {
+        if (!is.null(vcov.cluster)) total <- rowsum(total, vcov.cluster)
+        sqrt(sum(total^2))
     }
 
     # Function # Cross-Validation / bandwidth selection
@@ -1948,7 +1975,7 @@ interflex.kernel <- function(data,
             if (is.null(effect.influence[[i]]) || is.null(effect.influence[[j]])) {
                 return(NA_real_)
             }
-            sqrt(sum((effect.influence[[i]] - effect.influence[[j]])^2))
+            influence.sd(effect.influence[[i]] - effect.influence[[j]])
         }
 
         if (length(diff.values) == 2) {
@@ -2254,7 +2281,7 @@ interflex.kernel <- function(data,
                 total[fit$influence$rows] <- total[fit$influence$rows] +
                     drop(fit$influence$psi[, use, drop = FALSE] %*% g[use])
             }
-            sqrt(sum(total^2))
+            influence.sd(total)
         }
 
         if (treat.type == "discrete") {
@@ -3509,5 +3536,35 @@ MIN_USABLE_POINTS <- 3L
     if (!all(is.finite(psi))) {
         return(NULL)
     }
-    list(rows = rows, psi = psi)
+    list(rows = rows, psi = psi, fit = fit)
+}
+
+## Rescales the influence from .kernel_influence() for clustered standard errors:
+## the crossproduct of its sums within clusters is the clustered variance of the
+## fit, with the small-sample correction of the linear estimator (vcovCluster()).
+.kernel_cluster_influence <- function(influence, cluster) {
+    if (is.null(influence)) return(NULL)
+    fit <- influence$fit
+    psi <- influence$psi
+    g <- cluster[influence$rows]
+    n <- nrow(psi)
+    M <- length(unique(g))
+    if (M < 2) return(NULL)
+    if (inherits(fit, "fixest")) {
+        g.all <- rep(NA, fit$nobs_origin) # vcov() wants one value per row supplied
+        g.all[fixest::obs(fit)] <- g
+        V <- stats::vcov(fit, cluster = g.all)
+        psi <- psi * sqrt(sum(diag(V)) / sum(rowsum(psi, g)^2))
+    } else {
+        k <- ncol(psi)
+        if (inherits(fit, "glm")) {
+            psi <- psi * sqrt(1 - stats::hatvalues(fit)) # undo HC2
+        } else {
+            psi <- psi * sqrt((n - k) / n) # undo HC1
+        }
+        psi <- psi * sqrt(M / (M - 1) * (n - 1) / (n - k))
+    }
+    if (!all(is.finite(psi))) return(NULL)
+    influence$psi <- psi
+    influence
 }

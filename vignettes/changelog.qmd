@@ -44,6 +44,10 @@
 
 20. Fixed the delta-method standard errors of `diff.estimate` in the kernel estimator (`vartype = "delta"`, the default). They were far too small, for linear outcomes close to zero, so differences between moderator values were nearly always reported as significant. They now account for the two local fits being compared and the observations they share, and are close to the bootstrap. The estimated differences, the effect curve and `vartype = "bootstrap"` are unchanged. Thanks to [tomo3141592653](https://github.com/xuyiqing/interflex/issues/39).
 
+21. Clusters are no longer ignored silently in the linear, binning and kernel estimators. `cl` without `vcov.type` now gives clustered standard errors; before, it had no effect with `vartype = "delta"` or `"simu"`. Calls that pass only `cl` therefore report different, usually larger, standard errors. An explicit `vcov.type` is still followed, so `vcov.type = "robust"` gives the earlier results. Estimates, `vartype = "bootstrap"` curves and calls without `cl` are unchanged. Thanks to [tomo3141592653](https://github.com/xuyiqing/interflex/issues/42).
+
+22. With `vartype = "delta"`, the kernel estimator now clusters its standard errors (curve, predicted values, differences and average effect) when `vcov.type = "cluster"`; it ignored the option. It warns that `"homoscedastic"` and `"pcse"` are not supported and that its standard errors are then robust.
+
 ## interflex 1.4.1
 
 [CRAN v1.4.1, released 2026-09-20.]{.text-muted}

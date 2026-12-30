@@ -1,0 +1,103 @@
+## Clustered standard errors: "cl" alone clusters them in the linear, binning and
+## kernel estimators, and an explicit vcov.type still decides (#42).
+
+quiet <- function(expr) {
+    utils::capture.output(out <- suppressMessages(suppressWarnings(expr)))
+    out
+}
+
+## 40 groups of 10; treatment D and shocks to the outcome vary by group
+make_clustered <- function(seed = 3, groups = 40, size = 10) {
+    set.seed(seed)
+    g <- rep(seq_len(groups), each = size)
+    n <- length(g)
+    d <- data.frame(
+        g = g, yr = rep(seq_len(size), groups), D = rep(0:1, length.out = groups)[g],
+        W = rbinom(n, 1, 0.5), x = rnorm(groups)[g] + rnorm(n), z = rnorm(n)
+    )
+    d$Di <- as.numeric(d$W + rnorm(n) > 0.5)
+    d$Dc <- rnorm(groups)[g] + rnorm(n)
+    shock <- rnorm(groups)[g]
+    d$y <- shock + d$z + rnorm(n)
+    d$yb <- rbinom(n, 1, plogis(shock))
+    d
+}
+
+at <- c(-1, -0.5, 0, 0.5, 1)
+
+run <- function(estimator, data, ...) {
+    args <- utils::modifyList(
+        list(estimator = estimator, data = data, Y = "y", D = "D", X = "x", figure = FALSE, parallel = FALSE),
+        list(...)
+    )
+    if (estimator != "binning" && is.null(args$X.eval)) args$X.eval <- at
+    if (estimator == "kernel" && is.null(args$bw)) args$bw <- 1
+    quiet(do.call(interflex, args))
+}
+
+curve_sd <- function(out) as.numeric(out[[intersect(c("est.lin", "est.bin", "est.kernel"), names(out))[1]]][[1]][, 3])
+diff_sd <- function(out) as.numeric(out$diff.estimate[[1]][, "sd"])
+avg_sd <- function(out) as.numeric(unlist(out$Avg.estimate)[2])
+
+test_that("cl alone gives clustered standard errors, and an explicit vcov.type wins", {
+    skip_on_cran()
+    d <- make_clustered()
+    for (estimator in c("linear", "binning", "kernel")) {
+        none <- run(estimator, d)
+        only_cl <- run(estimator, d, cl = "g")
+        cluster <- run(estimator, d, cl = "g", vcov.type = "cluster")
+        robust <- run(estimator, d, cl = "g", vcov.type = "robust")
+        expect_equal(curve_sd(only_cl), curve_sd(cluster), info = estimator)
+        expect_equal(curve_sd(robust), curve_sd(none), info = estimator)
+        expect_true(mean(curve_sd(only_cl) / curve_sd(none)) > 1.5, info = estimator)
+    }
+})
+
+test_that("with a very wide bandwidth the kernel has the linear estimator's clustered SEs", {
+    skip_on_cran()
+    d <- make_clustered()
+    cases <- list(
+        list(D = "D"),
+        list(D = "Di", Z = "z", full.moderate = TRUE),
+        list(D = "Dc", Z = "z"),
+        list(D = "D", Y = "yb", method = "logit"),
+        list(D = "Di", FE = "g"),
+        list(D = "Dc", FE = "yr"),
+        list(D = "Di", IV = "W")
+    )
+    for (k in cases) {
+        info <- paste(names(k), k, collapse = " ")
+        lin <- do.call(run, c(list("linear", d, cl = "g", vcov.type = "cluster"), k))
+        ker <- do.call(run, c(list("kernel", d, cl = "g", vcov.type = "cluster", bw = 1e5), k))
+        expect_equal(curve_sd(ker), curve_sd(lin), tolerance = 0.02, info = info)
+        expect_equal(diff_sd(ker), diff_sd(lin), tolerance = 0.03, info = info)
+        expect_equal(avg_sd(ker), avg_sd(lin), tolerance = 0.03, info = info)
+    }
+})
+
+test_that("the kernel's clustered delta SEs agree with the block bootstrap", {
+    skip_on_cran()
+    d <- make_clustered()
+    for (k in list(list(D = "D"), list(D = "Dc", FE = "yr"))) {
+        delta <- do.call(run, c(list("kernel", d, cl = "g"), k))
+        set.seed(5)
+        boot <- do.call(run, c(list("kernel", d, cl = "g", vartype = "bootstrap", nboots = 100), k))
+        ratio <- c(
+            curve_sd(delta) / curve_sd(boot), diff_sd(delta) / diff_sd(boot), avg_sd(delta) / avg_sd(boot)
+        )
+        expect_true(all(ratio > 0.6 & ratio < 1.6), info = paste(round(ratio, 2), collapse = " "))
+    }
+})
+
+test_that("clustering that cannot be done is reported", {
+    d <- make_clustered()
+    d$one <- 1
+    expect_error(run("kernel", d, cl = "one"), "at least two clusters")
+    expect_warning(
+        utils::capture.output(suppressMessages(interflex(
+            "kernel", data = d, Y = "y", D = "D", X = "x", bw = 1, X.eval = at, figure = FALSE,
+            cl = "g", time = "yr", vcov.type = "pcse"
+        ))),
+        "does not support vcov.type"
+    )
+})

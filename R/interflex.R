@@ -193,6 +193,11 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
         }
     }
 
+    ## vcov.type: "cl" on its own asks for clustered standard errors
+    if (missing(vcov.type) || is.null(vcov.type)) {
+        vcov.type <- if (is.null(cl)) "robust" else "cluster"
+    }
+
     ## IV
     if (!is.null(IV)) {
         if (method != "linear") {
@@ -275,9 +280,6 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
     }
 
     ## vcov.type
-    if (is.null(vcov.type)) {
-        vcov.type <- "robust"
-    }
     if (!vcov.type %in% c("robust", "homoscedastic", "cluster", "pcse")) {
         stop("\"vcov.type\" must be one of the following: \"robust\",\"homoscedastic\",\"cluster\",\"pcse\".")
     }
@@ -365,6 +367,16 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
         if (sum(is.na(data[, vars])) > 0) {
             stop("Have Missing values. Try option na.rm = TRUE\n")
         }
+    }
+
+    ## clustered standard errors need variation between clusters
+    if (estimator %in% c("linear", "binning", "kernel") && vcov.type == "cluster" &&
+        vartype != "bootstrap" && length(unique(data[, cl])) < 2) {
+        stop("Clustered standard errors need at least two clusters in \"cl\".")
+    }
+    if (estimator == "kernel" && vcov.type %in% c("homoscedastic", "pcse") && vartype == "delta" && isTRUE(as.logical(CI))) {
+        warning("The kernel estimator does not support vcov.type = \"", vcov.type,
+            "\"; its standard errors are robust and not clustered.", call. = FALSE)
     }
 
     # Z.ref
@@ -1212,6 +1224,7 @@ interflex <- function(estimator, # "linear", "kernel", "binning" , "gam", "raw",
             method = method, ## "probit"; "logit"; "poisson"; "nbinom"
             CI = CI,
             vartype = vartype,
+            vcov.type = vcov.type,
             nboots = nboots,
             parallel = parallel,
             cores = cores,

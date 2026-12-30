@@ -168,7 +168,7 @@ We first discuss classic approaches to estimating and visualizing the CME. We be
 
 We report the uniform/simultaneous confidence interval along with pointwise confidence interval. Pointwise CI is estimated by default, and is depicted by gray ribbon; Uniform CI is estimated when setting `vartype = "bootstrap"` and `vartype = "delta"`, as depicted by the dashed lines.
 
-Note that the variance-covariance matrix of coefficients used by the delta method or the simulation method by default is the robust standard error matrix estimated from the regression. Users can also choose `homoscedastic` or `cluster` standard error by specifying the option `vcov.type`. There are four options for the choice of the `vcov` estimator: `vcov.type = "homoscedastic"`, `"robust"`, `"cluster"`, and `"pcse"`. The default option is `"robust"`.
+Note that the variance-covariance matrix of coefficients used by the delta method or the simulation method by default is the robust standard error matrix estimated from the regression. Users can also choose `homoscedastic` or `cluster` standard error by specifying the option `vcov.type`. There are four options for the choice of the `vcov` estimator: `vcov.type = "homoscedastic"`, `"robust"`, `"cluster"`, and `"pcse"`. The default option is `"robust"`, or `"cluster"` when a clustering variable is given by the `cl` option.
 
 ```{r ch2-binary-lin-fit, message=FALSE, warning=FALSE, cathe = TRUE, cache=TRUE}
 linear.out.1 <- interflex(estimator = "linear", data = d,

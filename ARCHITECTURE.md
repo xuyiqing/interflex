@@ -324,6 +324,12 @@ error; if half or fewer remain, a warning is raised instead of a stop.
   With `vartype = "delta"` the SEs come from the fits' influence functions
   (`.kernel_influence()`): each observation's contributions to the two effects
   are subtracted before squaring, as in `gen.ATE.sd()`.
+- **Clustered standard errors.** With `vcov.type = "cluster"` and
+  `vartype = "delta"`, `wls()` rescales the influence with
+  `.kernel_cluster_influence()` and builds `model.vcov` from its sums within
+  clusters. `influence.sd()` sums within clusters for the differences and the
+  average effect. The correction is the linear estimator's, so a very wide
+  bandwidth gives the linear estimator's clustered standard errors.
 
 ### Data flow: one evaluation point
 
