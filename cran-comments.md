@@ -33,7 +33,7 @@ clustered standard errors.
 
 * local: macOS 27.2.1, aarch64-apple-darwin20, R 4.5.3 (checked 2026-12-30)
 * Ubuntu 24.04.5 LTS, x86_64-pc-linux-gnu, R 4.6.2 (checked 2026-12-31)
-* win-builder: Windows, R-devel (uploaded 2026-12-30; status line pending)
+* win-builder: Windows, R-devel (2026-12-27 r91164 ucrt) (checked 2026-12-30)
 
 ## R CMD check results
 
@@ -41,7 +41,7 @@ clustered standard errors.
 
 * macOS: 0 errors | 0 warnings | 1 note
 * Ubuntu (with `--no-manual`): 0 errors | 0 warnings | 0 notes
-* win-builder: pending
+* win-builder: 0 errors | 0 warnings | 0 notes (Status: OK)
 
 The NOTE on macOS is "checking for future file timestamps ... unable to verify
 current time": that machine could not reach the time servers. It is not about
