@@ -31,21 +31,16 @@ clustered standard errors.
 
 ## Test environments
 
-* Ubuntu 24.04.5 LTS, x86_64-pc-linux-gnu, R 4.6.2 (checked 2026-12-30)
+* Ubuntu 24.04.5 LTS, x86_64-pc-linux-gnu, R 4.6.2 (checked 2026-12-31)
 
 ## R CMD check results
 
-`R CMD check --as-cran --no-manual`: 0 errors | 0 warnings | 1 note
+`R CMD check --as-cran --no-manual`: 0 errors | 0 warnings | 0 notes
 
-The NOTE is from "checking CRAN incoming feasibility":
-
-* 'mlr3extralearners' in Suggests is not in a mainstream repository (see
-  "Notes for the reviewer").
-* The network of the test machine blocks doi.org, www.cambridge.org,
-  www.mattblackwell.org and mlr-org.r-universe.dev, so the links and DOIs on
-  these sites, and the additional repository, could not be checked there.
-
-'mlr3extralearners' was not installed for this check.
+'mlr3extralearners' was not installed for this check. It appeared only as
+informational text under "checking CRAN incoming feasibility", not as a NOTE.
+The paragraph about it under "Notes for the reviewer" is kept, since it may
+still surface as a NOTE on CRAN's own submission infrastructure.
 
 The package's full test suite (158 tests; all but a few smoke tests are
 skipped on CRAN with `skip_on_cran()`) also passes on the same machine:
